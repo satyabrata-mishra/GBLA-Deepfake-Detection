@@ -1,4 +1,5 @@
-% Arch 4C --- Full LayerNorms + score-space private latent (M15c)
+% Arch 4C --- Full LayerNorms + score-space private latent
+% Locked loss (M17): L0 + PSC + BGTC  (PSC_BGTC)
 % Compile: tectonic arch4c_score_space.tex
 \documentclass[11pt]{article}
 \usepackage[a4paper,landscape,margin=14mm]{geometry}
@@ -30,10 +31,11 @@
 \begin{document}
 
 \begin{center}
-{\Large\bfseries Arch 4C --- Full LayerNorms + Score-Space Private Latent (M15c)}\\[2pt]
-{\small Keeps Arch~1's LN capacity (protects NT) but replaces GBLA LN-offsets and the linear head. Private latent is tiny and lives in \textbf{score / margin space}.}
+{\Large\bfseries Arch 4C --- Full LayerNorms + Score-Space Private Latent}\\[2pt]
+{\small Architecture fixed (M15c KEEP). \textbf{Locked loss (M17):} $\mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\,\mathcal{L}_{\mathrm{PSC}}+\kappa_{\mathrm{BGTC}}\,\mathcal{L}_{\mathrm{BGTC}}$.}\\[1pt]
+{\small Private latent lives in score / margin space; PSC and BGTC act only through $(m_g,\rho_g)$.}
 \end{center}
-\vspace{3mm}
+\vspace{2mm}
 
 \begin{center}
 \begin{tikzpicture}[x=72mm,y=-36mm]
@@ -43,17 +45,17 @@
 \node[blk] (z) at (3,0) {$z=\mathrm{norm}(\mathrm{CLS})$};
 \node[trn] (proto) at (0,1) {prototype / cosine head\\shared $c_r,\mu_f$\\shared $b$, $\tau_0$};
 \node[prv] (sc) at (1.5,1) {\textbf{private score latent}\\per gen: $(m_g,\rho_g)$\\margin \& log-temp\\$G{\times}2=8$ numbers};
-\node[nov] (loss) at (3,1) {$\ell=((z-\bar m){\cdot}w-b)/\tau_g$\\$\mathcal{L}=\mathrm{CE}+$align/unif\\$+\beta\,\mathrm{relu}(\cos(z,c_r)-m_g)$\\$+\lambda(m_g^2+\rho_g^2)$};
+\node[nov] (loss) at (3,1) {\textbf{locked loss}\\$\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}$\\(discard $(m_g,\rho_g)$ at deploy)};
 \draw[ar] (vid)--(enc)--(ln)--(z)--(proto)--(loss);
 \draw[ar] (sc)--(loss); \draw[ar] (sc)--(proto);
 \end{tikzpicture}
 \end{center}
 
-\vspace{4mm}
+\vspace{3mm}
 \begin{center}
 {\normalsize\bfseries Why this is not Arch 1 / 2 / 3}
 \end{center}
-\vspace{2mm}
+\vspace{1mm}
 \begin{center}
 \small
 \begin{tabular}{L{35mm}L{50mm}L{50mm}L{50mm}}
@@ -63,13 +65,13 @@
 LN path & full + LN-$\delta$ & SB-LN + feat-$\delta$ & full LN, \textbf{no} LN-$\delta$ \\
 head & linear 2{,}050 & prototype & prototype \\
 private & $\delta$ on $\gamma,\beta$ & $W\delta$ on $\mu_f$ & $(m_g,\rho_g)$ on \textbf{scores} \\
-loss link & $\lambda\|\delta\|^2$ & PFAL to $c_f(\delta)$ & margin/temp in CE+margin loss \\
-deployed $P$ & 104{,}450 & 34{,}370 & $\approx$102{,}402 \\
+loss link & $\lambda\|\delta\|^2$ & PFAL to $c_f(\delta)$ & CE+margin+$\lambda$ \textbf{+ PSC + BGTC} \\
+deployed $P$ & 104{,}450 & 34{,}370 & 102{,}402 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\vspace{5mm}
+\vspace{3mm}
 \begin{center}
 \small
 \begin{tabular}{L{60mm}rr}
@@ -88,56 +90,151 @@ private $(m_g,\rho_g)$ & 8 & \textbf{no} \\
 aim & met by \\
 \midrule
 1 & prototype head; no linear; no GBLA offsets \\
-2 & margin/temp-conditioned loss \\
-3 & $(m_g,\rho_g)$ inside CE + relu margin + $\lambda$ \\
-4 & 102{,}402 $<$ 104{,}450 (drops linear 2{,}050) \\
+2 & \textbf{locked} $\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}$ \\
+3 & $(m_g,\rho_g)$ in CE, margin, PSC, BGTC, $\lambda$ \\
+4 & 102{,}402 $<$ 104{,}450 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \vfill
-{\small Notebook: \texttt{M15c.ipynb}. Highest chance to hold NT (full LNs) while still claiming a new head/loss/private link distinct from published GBLA. Decision: KEEP iff NT $\ge$ A0 and DFD $\ge95.5$ (same pre-registered honesty).}
+{\small Notebooks: \texttt{M15c} (arch KEEP) $\to$ \texttt{M16} (loss sweep) $\to$ \texttt{M17} (\textbf{lock} $\mathtt{PSC\_BGTC}$). Gate: NT $\ge$ A0 and DFD $\ge95.5$. Locked file: \texttt{runs/m17/locked\_loss.json}.}
+
+\newpage
+% =====================================================================
+% PAGE: Locked loss details
+% =====================================================================
+\begin{center}
+{\Large\bfseries Locked Loss --- Arch 4C (\texttt{PSC\_BGTC})}\\[2pt]
+{\small Frozen after M17: combo beats both singles on (NT, DFD) and passes the gate. Do \textbf{not} add further loss terms.}
+\end{center}
+\vspace{2mm}
+
+\small
+\textbf{Notation.}
+Prototype head: $w=\mathrm{norm}(c_f-c_r)$, $\bar m=(c_r+c_f)/2$.
+Raw score $s=(z-\bar m)\cdot w$.
+Private temp $\tau_g=e^{\rho_g}$; shared deploy temp $\tau=e^{\rho}$.
+Train logit $\ell = (s-b)/\tau_g$; deploy uses $\tau$ and discards all $(m_g,\rho_g)$.
+
+\vspace{2mm}
+\textbf{Baseline $\mathcal{L}_0$ (M15c; always on).}
+\begin{align*}
+\mathcal{L}_{\mathrm{CE}}
+  &= \mathrm{CE}\bigl([0,\,\ell],\, y\bigr),
+\qquad
+\mathcal{L}_{\mathrm{margin}}
+  = \mathrm{relu}\bigl(\cos(z,c_r)-m_g\bigr)
+    \quad\text{(fakes only)},\\
+\mathcal{L}_{\mathrm{pen}}
+  &= \lambda\bigl(m_g^2+\rho_g^2\bigr),
+\qquad
+\mathcal{L}_0
+  = \mathcal{L}_{\mathrm{CE}}
+    + w_a\,\mathrm{align}
+    + w_u\,\mathrm{unif}
+    + \beta\,\mathcal{L}_{\mathrm{margin}}
+    + \mathcal{L}_{\mathrm{pen}}.
+\end{align*}
+Defaults: $w_a{=}0.1$, $w_u{=}0.5$, $\beta{=}1$, $\lambda{=}0.01$.
+
+\vspace{2mm}
+\textbf{Private Score Coupling (PSC)} --- couples the two private axes of the active generator:
+\[
+\mathcal{L}_{\mathrm{PSC}}
+  = \bigl(m_g - \alpha\,\rho_g - \gamma\bigr)^2,
+\qquad
+\alpha{=}0.5,\; \gamma{=}0,\; \kappa_{\mathrm{PSC}}{=}0.1.
+\]
+
+\vspace{1mm}
+\textbf{Batch--Generator Temperature Calibration (BGTC)} --- calibrates private $\tau_g$ so batch probs sit near $(\varepsilon,1-\varepsilon)$:
+\[
+\mathcal{L}_{\mathrm{BGTC}}
+  = \bigl(\bar p_{\mathrm{real}}-\varepsilon\bigr)^2
+  + \bigl(\bar p_{\mathrm{fake}}-(1-\varepsilon)\bigr)^2,
+\quad
+\bar p = \mathrm{mean}\,\sigma(\ell),
+\quad
+\varepsilon{=}0.1,\; \kappa_{\mathrm{BGTC}}{=}0.5.
+\]
+
+\vspace{2mm}
+\textbf{Locked objective (train only):}
+\[
+\boxed{
+\mathcal{L}
+  = \mathcal{L}_0
+  + \kappa_{\mathrm{PSC}}\,\mathcal{L}_{\mathrm{PSC}}
+  + \kappa_{\mathrm{BGTC}}\,\mathcal{L}_{\mathrm{BGTC}}
+}
+\]
+Deploy: shared LNs + $(b,\tau)$ only. Private $(m_g,\rho_g)$ never leave training.
+
+\vspace{3mm}
+\begin{center}
+\small
+\begin{tabular}{L{28mm}L{55mm}rrrr}
+\toprule
+id (M16/M17) & meaning & seen & NT & FSh & DFD \\
+\midrule
+\texttt{L0} & baseline $\mathcal{L}_0$ & 96.28 & 87.18 & 92.71 & 96.27 \\
+\texttt{PSC} & $\mathcal{L}_0+\mathrm{PSC}$ & 96.58 & 88.39 & 92.46 & 96.52 \\
+\texttt{BGTC} & $\mathcal{L}_0+\mathrm{BGTC}$ & 96.62 & 88.74 & 92.53 & 96.20 \\
+\textbf{\texttt{PSC\_BGTC}} & \textbf{locked} $\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}$ & \textbf{96.72} & \textbf{89.27} & 92.59 & \textbf{96.54} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{2mm}
+{\small\textbf{Lock rule (pre-registered):} KEEP combo iff gate (NT$\ge$81.21, DFD$\ge$95.5) and combo beats both singles on (NT, then DFD). Outcome: \textbf{LOCK \texttt{PSC\_BGTC}}. Dropped as primaries: ARSD (collapsed), CGSS (NT tax).}
+
+\vfill
+{\small Hyperparameters frozen with the loss: $\kappa_{\mathrm{PSC}}{=}0.1$, $\kappa_{\mathrm{BGTC}}{=}0.5$, $\alpha{=}0.5$, $\gamma{=}0$, $\varepsilon{=}0.1$. Next work $=$ seeds / ablations only --- no new loss terms.}
 
 \newpage
 % =====================================================================
 % PAGE: Novelty we can claim for this pipeline
 % =====================================================================
 \begin{center}
-{\Large\bfseries Novelty --- Arch 4C (Score-Space Private Latent)}\\[2pt]
-{\small Claims for the \textbf{KEEP} pipeline (M15c). Seed~0: seen 96.16, NT 86.80, FSh 92.81, DFD 96.16 (NT $\ge$ A0, DFD $\ge95.5$).}
+{\Large\bfseries Novelty --- Arch 4C (Score-Space Private + Locked Loss)}\\[2pt]
+{\small Claims for the locked pipeline (M17 \texttt{PSC\_BGTC}). Seed~0: seen 96.72, NT 89.27, FSh 92.59, DFD 96.54.}
 \end{center}
-\vspace{3mm}
+\vspace{2mm}
 
 \small
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{L{8mm}L{40mm}L{82mm}L{72mm}}
+\renewcommand{\arraystretch}{1.30}
+\begin{tabular}{L{8mm}L{42mm}L{78mm}L{70mm}}
 \toprule
 \# & claim & what is new in \textbf{this} pipeline & vs closest prior (this project) \\
 \midrule
 N1 & \textbf{Prototype head on full LNs} & Real/fake centroids define $w,\bar m$; only $b,\tau$ trained. No $1024{\to}2$ linear head. & Arch~1: full LNs + linear 2{,}050 \\
 N2 & \textbf{Score-space private latent} & Per-generator $(m_g,\rho_g)$ --- margin and log-temperature in \emph{score} space ($G{\times}2=8$). & Arch~1: $\delta$ on LN $\gamma,\beta$; Arch~3: $W\delta$ on features \\
-N3 & \textbf{Private-linked loss} & Train CE uses $\tau_g{=}e^{\rho_g}$; margin term uses $m_g$; $+\lambda(m_g^2+\rho_g^2)$. Loss needs $(m_g,\rho_g)$. & GBLA $\lambda\|\delta_{\mathrm{LN}}\|^2$; Arch~3 PFAL to $c_f(\delta)$ \\
-N4 & \textbf{No GBLA LN offsets} & Full shared LayerNorms only; private structure never touches $\gamma,\beta$. & Published Arch~1 identity \\
-N5 & \textbf{Train/deploy split} & Deploy shared LNs + prototype $(b,\tau)$; discard all $(m_g,\rho_g)$. & Same deploy pattern as GBLA; new private locus \\
-N6 & \textbf{Param efficiency vs Arch~1} & Deployed 102{,}402 $<$ 104{,}450 (drops linear head). & Arch~1 104{,}450 \\
+N3 & \textbf{Private-linked baseline $\mathcal{L}_0$} & Train CE uses $\tau_g{=}e^{\rho_g}$; margin uses $m_g$; $+\lambda(m_g^2+\rho_g^2)$. & GBLA $\lambda\|\delta_{\mathrm{LN}}\|^2$; Arch~3 PFAL \\
+N4 & \textbf{PSC (locked)} & Couples private margin and log-temp: $(m_g-\alpha\rho_g-\gamma)^2$. Forces consistent score geometry per generator. & Not in Arch~1/3; axes were independent under $\mathcal{L}_0$ alone \\
+N5 & \textbf{BGTC (locked)} & Calibrates private $\tau_g$ via batch sigmoid targets $(\varepsilon,1-\varepsilon)$. Loss needs $\rho_g$ inside $\ell$. & Not standard CE/temp; not GBLA/PFAL \\
+N6 & \textbf{Locked joint objective} & $\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathcal{L}_{\mathrm{PSC}}+\kappa_{\mathrm{BGTC}}\mathcal{L}_{\mathrm{BGTC}}$ chosen by pre-registered M16$\to$M17 sweep. & Arch~1/3 use a single private penalty \\
+N7 & \textbf{No GBLA LN offsets} & Full shared LayerNorms only; private structure never touches $\gamma,\beta$. & Published Arch~1 identity \\
+N8 & \textbf{Train/deploy split} & Deploy shared LNs + prototype $(b,\tau)$; discard $(m_g,\rho_g)$. & Same deploy pattern as GBLA; new private locus + new losses \\
+N9 & \textbf{Param efficiency vs Arch~1} & Deployed 102{,}402 $<$ 104{,}450 (drops linear head). & Arch~1 104{,}450 \\
 \bottomrule
 \end{tabular}
 
-\vspace{5mm}
+\vspace{3mm}
 \begin{center}
 \begin{tabular}{L{48mm}L{125mm}}
 \toprule
-four aims & how 4C meets them \\
+four aims & how locked 4C meets them \\
 \midrule
 1. Not LN + linear alone & Full LNs + \textbf{prototype} head (not linear) \\
-2. New loss & CE/align/unif with \textbf{generator margin/temp} + $\lambda$ on $(m_g,\rho_g)$ \\
-3. Private $\leftrightarrow$ loss & $(m_g,\rho_g)$ enter CE temperature, relu margin, and penalty \\
+2. New loss & $\mathcal{L}_0$ + \textbf{PSC} + \textbf{BGTC} (score-space; private-linked) \\
+3. Private $\leftrightarrow$ loss & $(m_g,\rho_g)$ enter CE temp, margin, PSC, BGTC, and $\lambda$ \\
 4. $P\lt104{,}450$ & 102{,}402 deployed \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\vspace{5mm}
+\vspace{3mm}
 \begin{center}
 \begin{tabular}{lrrrr}
 \toprule
@@ -145,12 +242,13 @@ model (seed 0) & seen & NT & FSh & DFD \\
 \midrule
 A0 SB-LN + linear & 94.54 & 81.21 & 92.25 & 95.15 \\
 Arch~1 GBLA $\lambda{=}0.01$ & 95.55 & 85.06 & 92.91 & 96.71 \\
-\textbf{Arch~4C (this pipeline)} & \textbf{96.16} & \textbf{86.80} & 92.81 & 96.16 \\
+Arch~4C $\mathcal{L}_0$ (M15c/M16) & 96.16--96.28 & 86.80--87.18 & $\sim$92.7 & $\sim$96.2 \\
+\textbf{Arch~4C locked $\mathcal{L}_0{+}\mathrm{PSC}{+}\mathrm{BGTC}$} & \textbf{96.72} & \textbf{89.27} & 92.59 & 96.54 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 \vfill
-{\small\textbf{Claim carefully:} 4C is a viable second architecture vs published GBLA (new head + score-space private link; slightly fewer params; stronger NT on this seed). Do \textbf{not} claim DFD SOTA vs Arch~1 (96.16 vs 96.71). Prefer a second seed / ablation before a camera-ready novelty paragraph.}
+{\small\textbf{Claim carefully:} Locked 4C is a second architecture vs published GBLA (new head + score-space private + PSC/BGTC; fewer params; much stronger NT on this seed). Do \textbf{not} claim DFD SOTA vs Arch~1 (96.54 vs 96.71). Prefer a second seed and ablations (L0 / +PSC / +BGTC / full) before a camera-ready novelty paragraph. Do \textbf{not} invent further losses.}
 
 \end{document}
