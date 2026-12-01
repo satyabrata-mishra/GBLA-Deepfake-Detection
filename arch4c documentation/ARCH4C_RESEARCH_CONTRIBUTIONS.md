@@ -1,0 +1,124 @@
+# Arch4C — Research Contributions and Novelty Analysis
+
+**Integrity rule:** Implemented ≠ novel. Claims below are graded by (i) code evidence, (ii) distinction from Arch1/GBLA and standard PEFT/CLIP practice, (iii) required external validation.
+
+Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_tables/aims_checklist.json`.
+
+---
+
+## 1. Four project aims (as coded)
+
+From `aims_checklist.json`:
+
+| Aim | Statement | How Arch4C meets it (implementation) | Met? |
+|---|---|---|---|
+| 1 | Not LN + linear alone | Full LNs + **prototype/cosine head**; linear head frozen/unused | Yes |
+| 2 | New loss | Locked \(\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}\) | Yes (as *project* aim; novelty ≠ automatic) |
+| 3 | Private linked to loss | \((m_g,\rho_g)\) enter CE temp, margin, PSC, BGTC, \(\lambda\) penalty; discarded at deploy | Yes |
+| 4 | \(P<104450\) | Deployed **102402** | Yes |
+
+These aims are **engineering success criteria**, not a peer-review novelty certificate.
+
+---
+
+## 2. Contribution triage table
+
+| Contribution | Existing approach | Our approach | Actual difference | Evidence in code | Novelty confidence |
+|---|---|---|---|---|---|
+| Frozen CLIP + tune LayerNorms | LNCLIP-DF / PEFT LN tuning | Same backbone policy | **None** (adopted) | `M18` LN `requires_grad`; `M0` param report | **Low** — established |
+| Linear real/fake head on CLS | Standard | **Not used** at deploy | We **remove** linear head | `model.head.requires_grad_(False)` | N/A (absence) |
+| Generator-balanced training / GBLA δ | Arch1 / M4 | Not used in Arch4C | Private locus moved off LN-δ | `M4` vs `M18` | Arch1 is prior in-repo |
+| Prototype / centroid classifier | Metric learning, ProtoNets, cosine classifiers | EMA \(c_r,c_f\) define \(w,\bar m\); only \(b,\rho\) scalar head params | Adaptation to CLIP deepfake setting | `Arch4CState.head_parts` | **Medium-low** — adaptation |
+| Align + uniform regularizers | Wang et al.–style hypersphere losses (literature) | Weighted into \(\mathcal{L}_0\) | Adoption + coefficients | `arch4c_loss_locked` | **Low** — adopted |
+| Score-space private \((m_g,\rho_g)\) | Arch1: high-dim LN-δ; Arch3: feature δ (rejected) | **2 scalars/generator** on margin & log-temp | New *locus* vs prior arches in this project | `state.m`, `state.rho_g` | **Medium** — project-novel; needs lit. check vs other “generator adapters” |
+| Private in CE temperature | Temperature scaling (known) | Per-generator \(\rho_g\) inside train CE | Generator-conditioned temp + deploy EMA \(\rho\) | `head_logit(..., rho_g)` | **Medium-low** |
+| Private margin vs \(c_r\) | Soft margins / prototype margins | \(\mathrm{ReLU}(z\cdot c_r-m_g)\) on fakes | Tied to private \(m_g\) | `l_margin` in loss | **Medium-low** |
+| PSC \((m_g-\alpha\rho_g-\gamma)^2\) | Unclear prior with this exact coupling | Locked coupling of private axes | Explicit quadratic coupling | `extra_psc` | **Medium** — claim only after lit. search |
+| BGTC batch probability targets | Calibration / logit adjustment literature | Batch-mean \(\hat p\) targets \(\varepsilon\), \(1-\varepsilon\) via private temp | Calibration pressure on \(\rho_g\) | `extra_bgtc` | **Medium** — claim only after lit. search |
+| Joint lock \(\mathcal{L}_0+PSC+BGTC\) | Ablation-selected combo (M16→M17) | Frozen recipe | Empirical recipe, not a theorem | `locked_recipe.json`, M17/M18 | **Medium** as *system*; components need separate credit |
+| Deploy discard of private | GBLA deploy \(\theta_s\) only | Discard \((m_g,\rho_g)\); keep LN+\(b,\rho\)+protos | Same *pattern*, different state | `predict_probs` | **Low** as pattern; **medium** as instantiated |
+| Param cut 104450→102402 | Arch1 budget | Drop linear 2050; add 2 scalars | −2048 net vs Arch1 deploy | asserts in M18 | **Low** as PEFT idea; **factual** as count |
+| Full-LN without LN-δ | Full LN baselines (M4 λ=∞) | Full LN + new head/loss/private | Differs from Arch1’s LN-δ | M15c KEEP vs Arch1 | Architectural choice |
+
+---
+
+## 3. Category summary
+
+### A. Architectural
+- **Potentially claimable:** prototype head replacing linear head on full LNs; score-space private latent \((m_g,\rho_g)\); train/deploy split for that latent.
+- **Not claimable as novel alone:** CLIP ViT-L/14, LayerNorm fine-tuning, L2-normalized CLS.
+
+### B. Optimization
+- **Factual efficiency:** deployed \(102402<104450\).
+- **Not novel PEFT theory:** selective LN tuning is prior art; custom `AdamSlots` is an implementation detail.
+
+### C. Loss
+- **Potentially claimable (with lit. diligence):** PSC, BGTC, and their joint lock with private-aware \(\mathcal{L}_0\).
+- **Not claimable:** CE, align, uniform, plain \(\lambda\) weight decay on adapters (standard forms).
+
+### D. Methodological
+- Video-level crops, 32-frame protocol, generator round-robin — **pipeline engineering**, largely shared with M0/M8a/Arch1 experiments.
+- Gate NT≥81.21, DFD≥95.5 — **experimental policy**, not a scientific contribution.
+
+---
+
+## 4. Adopted / modified / new (checklist)
+
+| Item | Class |
+|---|---|
+| OpenAI CLIP ViT-L/14 via OpenCLIP | Adopted |
+| Full LayerNorm fine-tuning | Adopted |
+| Align / uniform | Adopted |
+| Prototype geometry | Modified / adapted |
+| Generator-private training signal | Modified (locus changed from GBLA δ) |
+| PSC | Designed here (verify literature) |
+| BGTC | Designed here (verify literature) |
+| Locked PSC_BGTC recipe + κ | Empirical contribution of this project |
+
+---
+
+## 5. Evidence required to substantiate novelty claims
+
+For each **Medium** item:
+
+1. **Literature search memo** covering: temperature scaling, generator-conditioned adapters, prototype CLIP deepfake detectors, batch calibration losses, margin–temperature coupling.
+2. **Ablations already partially available:** `loss_ablation.csv` (L0 / PSC / BGTC / PSC_BGTC). Keep citing mean±std, not single seeds.
+3. **Baselines already available:** Arch1 GBLA λ=0.01, full LN λ=∞, A0 SB-LN (`main_comparison.csv`).
+4. **Still needed for strong claims:**
+   - Official Celeb-DF **test-list** protocol (current M22b uses full 6533-video set).
+   - Arch4C seed parity on every external set when comparing to 3-seed baselines.
+   - Explicit “prototype head only” vs “+private” vs “+PSC/BGTC” narrative tied to M19.
+   - Comparison to published SOTA numbers **only under matched protocols**.
+
+---
+
+## 6. Recommended experiments to validate each claim
+
+| Claim | Experiment | Hold fixed | Success signal |
+|---|---|---|---|
+| Prototype head helps | Full LN + linear vs Full LN + prototype (\(\mathcal{L}_0\) only) | Data, seeds, LR | NT/DFD uplift |
+| Private \((m_g,\rho_g)\) helps | Prototype + shared \((m,\rho)\) only vs per-gen private | Head, L0 | NT uplift + stable DFD |
+| PSC helps | L0 vs L0+PSC (exists in M19) | Arch4C | NT/DFD vs L0 |
+| BGTC helps | L0 vs L0+BGTC (exists) | Arch4C | calibration-sensitive metrics + NT |
+| Joint lock | vs singles (exists) | — | Beats both singles on (NT, DFD) — **already used as lock rule** |
+| Generalization | Official CDF test list; ≥5 external sets | Locked recipe | Mean±std vs Arch1/λ=∞ |
+
+---
+
+## 7. Overlap risk with prior work (incomplete lit. review)
+
+**Verified in-repo priors:** Arch1 GBLA (M4), LNCLIP-style LN tuning (M1), Arch3 rejected PFAL path (docs3), Arch4A/4B alternatives (docs4).
+
+**Not verified in repository:** exhaustive related-work list for PSC/BGTC analogues, GenD and other CLIP deepfake detectors’ exact heads, proprietary PEFT variants.
+
+**Action before journal submission:** complete Section 11 literature pass; do **not** invent citations. Until then, phrase claims as: *“Within our experimental lineage, Arch4C relocates the private latent from LN-offsets to score-space scalars and introduces PSC/BGTC…”* rather than *“We are the first to…”*.
+
+---
+
+## 8. What not to claim
+
+- That Arch4C invents CLIP or LayerNorm tuning.
+- That deployed \(P=102402\) is a breakthrough PEFT method (it is a consequence of dropping the linear head).
+- That Celeb-DF M22b numbers beat GenD ~89.4 under the same protocol (protocols differ; see experimental status).
+- That FSh gains are strong (M18 FSh **92.00±0.96**, tied/noisy vs Arch1 **92.08±0.76**).
+- That unused stubs (`m_real`, `score_ema`, CGSS, ARSD) are part of the locked contribution.
