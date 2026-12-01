@@ -1,0 +1,63 @@
+{
+  "architecture": "Arch4C",
+  "locked_loss_id": "PSC_BGTC",
+  "locked_formula": "L = L0 + kappa_PSC * PSC + kappa_BGTC * BGTC",
+  "kappa": {
+    "PSC": 0.1,
+    "BGTC": 0.5,
+    "alpha": 0.5,
+    "gamma": 0.0,
+    "eps": 0.1,
+    "lambda_pen": 0.01,
+    "beta_margin": 1.0,
+    "w_align": 0.1,
+    "w_uniform": 0.5
+  },
+  "deployed_trainable": 102402,
+  "arch1_deployed_trainable": 104450,
+  "private_train_only": ["m_g", "rho_g"],
+  "aims": {
+    "1_not_ln_plus_linear_alone": {
+      "met": true,
+      "how": "full LNs + prototype/cosine head (no 1024->2 linear)"
+    },
+    "2_new_loss": {
+      "met": true,
+      "how": "locked L0 + PSC + BGTC"
+    },
+    "3_private_linked_to_loss": {
+      "met": true,
+      "how": "(m_g, rho_g) enter CE temp, margin, PSC, BGTC, and lambda penalty; discarded at deploy"
+    },
+    "4_params_below_104450": {
+      "met": true,
+      "how": "deployed 102402 < 104450"
+    }
+  },
+  "evidence": {
+    "arch_keep": "M15c",
+    "loss_lock": "M17",
+    "locked_multiseed": "M18",
+    "ablation_multiseed": "M19",
+    "baseline_multiseed": "M20",
+    "export": "M21"
+  },
+  "main_claim_numbers_n3": {
+    "Arch4C_PSC_BGTC": {
+      "seen": {"mean": 96.85, "std": 0.11},
+      "NT": {"mean": 89.42, "std": 0.19},
+      "FSh": {"mean": 92.00, "std": 0.96},
+      "DFD": {"mean": 96.65, "std": 0.10},
+      "UADFV": {"mean": 99.26, "std": 0.33}
+    },
+    "Arch1_GBLA_lam0.01": {
+      "seen": {"mean": 96.07, "std": 0.46},
+      "NT": {"mean": 86.45, "std": 1.24},
+      "FSh": {"mean": 92.08, "std": 0.76},
+      "DFD": {"mean": 96.48, "std": 0.20},
+      "UADFV": {"mean": 99.54, "std": 0.18}
+    }
+  },
+  "frozen": true,
+  "do_not": ["new architecture", "new loss terms", "kappa retune on seed0"]
+}

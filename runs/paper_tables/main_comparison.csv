@@ -1,0 +1,5 @@
+model,trainable,seen,NT,FSh,DFD,UADFV,seen_mean,NT_mean,FSh_mean,DFD_mean,UADFV_mean,n_seeds,notes
+A0 SB-LN+linear (ref seed0),36418,94.54,81.21,92.25,95.15,,94.54,81.21,92.25,95.15,,1,gate floor reference
+full LN λ=∞ (M4/M20),104450,96.31±0.14,87.51±0.37,90.73±1.77,96.36±0.32,99.43±0.05,96.31,87.51,90.73,96.36,99.43,3,mean±std over seeds 0/1/2
+Arch1 GBLA λ=0.01 (M4/M20),104450,96.07±0.46,86.45±1.24,92.08±0.76,96.48±0.20,99.54±0.18,96.07,86.45,92.08,96.48,99.54,3,mean±std over seeds 0/1/2
+Arch4C locked PSC_BGTC (M18),102402,96.85±0.11,89.42±0.19,92.00±0.96,96.65±0.10,99.26±0.33,96.85,89.42,92.00,96.65,99.26,3,mean±std over seeds 0/1/2
