@@ -1,0 +1,610 @@
+% =====================================================================
+%  Arch4C --- Complete Visual Pipeline Blueprint
+%  Implementation truth: M18.ipynb, locked_recipe.json, docs4/
+%  Compile: tectonic ARCH4C_COMPLETE_VISUAL_PIPELINE.tex
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.8cm,headheight=14pt]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,array,multirow,longtable}
+\usepackage{graphicx,float}
+\usepackage[font=small,labelfont=bf,skip=3pt]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\setlist{itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\definecolor{raw}{HTML}{E8EEF5}
+\definecolor{prep}{HTML}{DCE6F2}
+\definecolor{frz}{HTML}{B8C9DC}
+\definecolor{trn}{HTML}{FCE9C8}
+\definecolor{arch}{HTML}{F8E6EF}
+\definecolor{prv}{HTML}{E3F1DF}
+\definecolor{loss}{HTML}{F5D6D6}
+\definecolor{dep}{HTML}{E8F5E9}
+\definecolor{out}{HTML}{FFF4D6}
+\definecolor{fwd}{HTML}{1A5276}
+\definecolor{bwd}{HTML}{922B21}
+\definecolor{upd}{HTML}{1B7F3B}
+
+\tikzset{
+  box/.style={draw,rounded corners=2.5pt,align=center,font=\scriptsize,inner sep=3pt,line width=0.55pt},
+  rawb/.style={box,fill=raw,text width=22mm,minimum height=9mm},
+  prepb/.style={box,fill=prep,text width=22mm,minimum height=9mm},
+  frzb/.style={box,fill=frz,text width=24mm,minimum height=9mm},
+  trnb/.style={box,fill=trn,text width=24mm,minimum height=9mm},
+  archb/.style={box,fill=arch,text width=26mm,minimum height=9mm},
+  prvb/.style={box,fill=prv,text width=24mm,minimum height=9mm},
+  lossb/.style={box,fill=loss,text width=26mm,minimum height=9mm},
+  depb/.style={box,fill=dep,text width=28mm,minimum height=9mm},
+  outb/.style={box,fill=out,text width=22mm,minimum height=9mm},
+  tinyb/.style={box,fill=white,text width=20mm,minimum height=7mm,font=\tiny},
+  grp/.style={draw,dashed,rounded corners=4pt,inner sep=4pt,line width=0.7pt},
+  ar/.style={-{Latex[length=2mm]},line width=0.7pt,draw=fwd},
+  ard/.style={-{Latex[length=2mm]},line width=0.7pt,dashed,draw=fwd},
+  arb/.style={-{Latex[length=2mm]},line width=0.75pt,draw=bwd},
+  aru/.style={-{Latex[length=2mm]},line width=0.75pt,draw=upd},
+  lab/.style={font=\tiny,text=black!70}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Arch4C --- Complete Visual Pipeline Blueprint}
+\fancyhead[R]{\small\itshape GBLA / NIT Rourkela}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{0.8cm}
+{\large Standalone Visual Architecture Specification\par}
+\vspace{0.5cm}
+\rule{\linewidth}{1pt}\par\vspace{0.35cm}
+{\LARGE\bfseries Arch4C:\\[4pt]
+Complete Visual Pipeline Blueprint\\[6pt]
+{\large From Raw Video to Real/Fake Prediction}\par}
+\vspace{0.35cm}\rule{\linewidth}{1pt}\par
+\vspace{0.55cm}
+{\large Detailed TikZ Walkthrough of Preprocessing, Backbone,\\
+Score-Space Private Latent, Locked Loss, Train/Deploy Paths,\\
+and Original Research Contributions\par}
+\vspace{0.9cm}
+{\large Satyabrata Mishra (225CS2022)\\[2pt]
+Supervisor: Prof.\ Shyamapada Mukherjee\\[2pt]
+Department of CSE, NIT Rourkela\par}
+\vfill
+\begin{minipage}{0.9\linewidth}\small
+\textbf{How to read this document.}
+Diagrams show \emph{what is implemented}. Explanations under each figure describe every box.
+Section~\ref{sec:contrib} separates the full pipeline from what can be claimed as research novelty.
+Source of truth: \texttt{M18.ipynb}, \texttt{runs/paper\_tables/locked\_recipe.json}, face-crop notebooks M0/M8a/M9a/M9d.
+No mapping/projection MLP into a high-dimensional private embedding exists in Arch4C; the private state is eight scalars $(m_g,\rho_g)$.
+\end{minipage}
+\vspace{0.5cm}
+{\large 2 December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+
+% =====================================================================
+\section{Introduction to Arch4C}\label{sec:intro}
+% =====================================================================
+
+\textbf{Arch4C} is a parameter-efficient deepfake detector built on a frozen OpenCLIP ViT-L/14 visual encoder.
+It fine-tunes all LayerNorm parameters, classifies with a prototype (centroid) head, and --- during training only ---
+uses a generator-private \emph{score-space} latent $(m_g,\rho_g)$ inside a locked multi-term loss
+$\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}$. At deployment the private latent is discarded.
+Deployed trainable count: $P=102{,}402$ (strictly below Arch1's $104{,}450$).
+
+\textbf{This document's job} is visual: show every implemented stage from raw video to $\hat y\in\{\mathrm{real},\mathrm{fake}\}$,
+then separately analyse what is original vs adopted.
+
+\subsection{Visual legend (used in all diagrams)}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+\node[rawb] at (0,0) {Raw data};
+\node[prepb] at (2.6,0) {Preprocess};
+\node[frzb] at (5.2,0) {Frozen};
+\node[trnb] at (7.8,0) {Trainable};
+\node[prvb] at (10.4,0) {Private\\(train-only)};
+\node[lossb] at (1.3,-1.4) {Loss};
+\node[archb] at (3.9,-1.4) {Arch4C head};
+\node[depb] at (6.5,-1.4) {Deploy path};
+\node[outb] at (9.1,-1.4) {Output};
+\draw[ar] (0.2,-2.5) -- (1.4,-2.5) node[midway,above,lab] {forward};
+\draw[arb] (2.6,-2.5) -- (3.8,-2.5) node[midway,above,lab] {backprop};
+\draw[aru] (5.0,-2.5) -- (6.2,-2.5) node[midway,above,lab] {param update};
+\draw[ard] (7.4,-2.5) -- (8.6,-2.5) node[midway,above,lab] {optional/EMA};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Critical implementation facts (do not contradict later)}
+\begin{itemize}
+\item Training batches are \textbf{frame crops}: $B\times 3\times 224\times 224$ (not a packed $B\times T\times C\times H\times W$ video tensor in \texttt{M18}).
+\item Each video contributes up to $T=32$ stored crops; video score $=$ mean frame probability.
+\item Private latent $= G\times 2 = 8$ scalars for $G=4$ train generators --- \textbf{no} private feature MLP.
+\item Linear \texttt{model.head} exists in code but is \textbf{frozen/unused}; prototype head is used.
+\item Shared deploy log-temperature $\rho$ is updated by \textbf{EMA}, not Adam (\texttt{train\_step} in \texttt{M18}).
+\end{itemize}
+
+% =====================================================================
+\section{Diagram 1 --- Complete End-to-End Pipeline}\label{sec:d1}
+% =====================================================================
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\begin{tikzpicture}[font=\tiny, every node/.style={align=center}]
+% ===================== MAIN SPINE (single y=0 row) =====================
+\node[rawb,text width=15mm]  (ds)    at (0,0)   {FF++\\c23};
+\node[prepb,text width=15mm] (samp)  at (2.0,0) {Sample\\32 fr.};
+\node[prepb,text width=15mm] (mtc)   at (4.0,0) {MTCNN\\$p\!\ge\!0.9$};
+\node[prepb,text width=15mm] (crop)  at (6.0,0) {$1.3\times$\\224 PNG};
+\node[prepb,text width=16mm] (tens)  at (8.1,0) {Aug+norm\\$B{\times}3{\times}224^{2}$};
+\node[frzb,text width=16mm]  (clip)  at (10.3,0){CLIP ViT\\non-LN frz};
+\node[trnb,text width=15mm]  (ln)    at (12.4,0){Full LNs\\$\theta$};
+\node[trnb,text width=15mm]  (z)     at (14.4,0){$z=\mathrm{norm}$\\CLS};
+\node[archb,text width=15mm] (proto) at (16.4,0){Proto\\$c_r,c_f$};
+\node[archb,text width=15mm] (geo)   at (18.4,0){Score $s$\\$w,\bar m$};
+\node[archb,text width=15mm] (logit) at (20.4,0){$\ell$\\logit};
+\node[outb,text width=15mm]  (sig)   at (22.4,0){$\hat p=\sigma(\ell)$};
+\node[outb,text width=15mm]  (vid)   at (24.4,0){Video\\mean};
+
+\foreach \a/\b in {ds/samp,samp/mtc,mtc/crop,crop/tens,tens/clip,clip/ln,ln/z,z/proto,proto/geo,geo/logit,logit/sig,sig/vid}
+  \draw[ar] (\a) -- (\b);
+
+% ===================== UPPER: train-only private + loss (own row) =====================
+\node[prvb,text width=18mm]  (priv) at (18.4,2.2) {Private\\$(m_g,\rho_g)$};
+\node[lossb,text width=14mm] (L0)   at (20.6,2.2) {$\mathcal{L}_0$};
+\node[lossb,text width=14mm] (psc)  at (22.5,2.2) {PSC};
+\node[lossb,text width=14mm] (bgtc) at (24.4,2.2) {BGTC};
+\node[lossb,text width=18mm] (tot)  at (22.5,3.5) {$\mathcal{L}$ locked};
+
+% short stubs only: spine → upper row, then upper row is self-contained
+\draw[ar] (geo.north) -- ++(0,0.55) -| (priv.south);
+\draw[ar] (priv) -- (L0) -- (psc) -- (bgtc);
+\draw[ar] (psc.north) -- (tot.south);
+
+% ===================== LOWER: deploy note (no return path onto spine) =====================
+\node[depb,text width=36mm] (dep) at (21.4,-2.1)
+  {Deploy: discard $(m_g,\rho_g)$; temperature $=\rho$\\(same $s\!\to\!\ell\!\to\!\hat p$ spine; no extra arrow onto it)};
+\draw[ard] (logit.south) -- (dep.north);
+
+\node[lab] at (4.0,1.05) {\textbf{A--C data}};
+\node[lab] at (12.4,1.05) {\textbf{D backbone}};
+\node[lab] at (17.4,1.05) {\textbf{E head}};
+\node[lab] at (22.5,4.2) {\textbf{F train loss (above spine)}};
+\node[lab] at (21.4,-3.05) {\textbf{G deploy note (below spine)}};
+\end{tikzpicture}
+\caption{Master end-to-end Arch4C pipeline. One left-to-right main spine; train loss on a separate upper row; deploy as a lower note only (no return arrow crossing the spine).}
+\label{fig:master}
+\end{figure}
+\end{landscape}
+
+\subsection{Box-by-box explanation (Diagram~1)}
+
+\subsubsection*{A --- Raw dataset}
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[FF++ c23] \textbf{Purpose:} training / in-domain evaluation source.
+\textbf{Input:} FaceForensics++ compressed videos/frames.
+\textbf{Operation:} organised by generator folders + originals.
+\textbf{Output:} paths consumed by M0 cropper.
+\textbf{Why:} standard deepfake benchmark with multiple generators.
+\item[Real / Fake gens] Labels $y=0$ (original) and $y=1$ (DF, F2F, FS, NT).
+FaceShifter held out for in-domain OOD testing.
+\item[External sets] DFD, UADFV, Celeb-DF use the \emph{same crop protocol} (M8a/M9a/M9d) but are not shown as training inputs.
+\end{description}
+
+\subsubsection*{B --- Preprocess}
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[Sample 32 frames] Uniform linspace indices over the video / frame folder.
+\item[MTCNN] Face detection, \texttt{min\_face\_prob}=0.9 (\texttt{facenet\_pytorch}).
+\item[$1.3\times$ crop $\to 224$ PNG] Square expand, resize, store under \texttt{faces*/\{real,fake\}/...}.
+\item[index CSV] One row per crop: \texttt{label, video\_id, path, ...}; \textbf{video-level} splits to avoid leakage.
+\end{description}
+
+\subsubsection*{C --- Tensor construction}
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[Train tensor] \texttt{FaceDataset} yields CLIP-normalised float tensors of shape $\mathbf{B\times 3\times 224\times 224}$ (batch of frames).
+\item[Augmentation] Train only: flip, affine, blur, colour jitter, JPEG quality $40$--$100$, then OpenAI CLIP mean/std.
+\item[Not used] Packed $B\times T\times C\times H\times W$ video tensors in the locked trainer --- temporal pooling is post-hoc mean of frame probabilities.
+\end{description}
+
+\subsubsection*{D --- Backbone}
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[Patch + ViT blocks] OpenCLIP \texttt{ViT-L-14}/\texttt{openai}; \texttt{proj=None}; non-LN weights \textbf{frozen}.
+\item[LayerNorms] All 50 LNs trainable; flat parameter vector $\theta\in\mathbb{R}^{102400}$.
+\item[$z$] CLS embedding $h\in\mathbb{R}^{1024}$, then $z=h/\|h\|_2$ (\texttt{encode} in \texttt{M18}).
+\end{description}
+
+\subsubsection*{E --- Arch4C head \& private}
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[Prototypes] EMA buffers $c_r,c_f$ over batch means of $z$ (plus exact refresh before final eval).
+\item[Geometry] $w=\mathrm{norm}(c_f-c_r)$, $\bar m=\tfrac12(c_r+c_f)$, $s=(z-\bar m)^\top w$.
+\item[Private] Per-generator scalars $(m_g,\rho_g)$ --- margin \& log-temperature; \textbf{train only}.
+\item[Logit] $\ell=(s-b)/e^{r}$ with $r=\rho_g$ (train) or $r=\rho$ (deploy).
+\end{description}
+
+\subsubsection*{F --- Loss (training only)}
+$\mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathcal{L}_{\mathrm{PSC}}+\kappa_{\mathrm{BGTC}}\mathcal{L}_{\mathrm{BGTC}}$
+(\texttt{arch4c\_loss\_locked}). See Section~\ref{sec:d3}.
+
+\subsubsection*{G --- Output}
+Deploy drops $(m_g,\rho_g)$; $\hat p=\sigma(\ell)$; video score $=$ mean$_t\hat p_t$; metrics (AUC, \ldots) on video scores.
+
+% =====================================================================
+\section{Diagram 2 --- Internal Arch4C Architecture}\label{sec:d2}
+% =====================================================================
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\begin{tikzpicture}[font=\scriptsize, every node/.style={align=center}]
+% Three independent left-to-right spines. No long under-row arrows.
+% Only one cross-link: dashed vertical EMA ρ_g → ρ (same column).
+
+% -------- Spine 1: build score s --------
+\node[lab,anchor=west] at (-0.2,4.55) {\textbf{1.\ Build score $s$ (prototype head)}};
+\node[trnb,text width=13mm]  (z)  at (0,3.5) {$z$};
+\node[archb,text width=15mm] (cr) at (2.15,3.5) {$c_r^{\mathrm{raw}}$};
+\node[archb,text width=15mm] (cf) at (4.3,3.5) {$c_f^{\mathrm{raw}}$};
+\node[archb,text width=15mm] (nr) at (6.45,3.5) {norm $c_r$};
+\node[archb,text width=15mm] (nf) at (8.6,3.5) {norm $c_f$};
+\node[archb,text width=22mm] (w)  at (11.1,3.5) {$w=\mathrm{norm}(c_f{-}c_r)$};
+\node[archb,text width=18mm] (m)  at (13.75,3.5) {$\bar m=\frac{c_r+c_f}{2}$};
+\node[archb,text width=26mm] (s)  at (16.55,3.5) {$s=(z-\bar m)\!\cdot\!w$};
+\foreach \a/\b in {z/cr,cr/cf,cf/nr,nr/nf,nf/w,w/m,m/s} \draw[ar] (\a)--(\b);
+\node[lab] at (16.55,2.65) {$z$ enters only here (no under-row chord)};
+
+% -------- Spine 2: train logit + margin (same row, two segments) --------
+\node[lab,anchor=west] at (-0.2,1.95)
+  {\textbf{2.\ Train logit (private $\rho_g$) + margin (private $m_g$); starts from same $s$}};
+\node[archb,text width=13mm] (s2) at (0,0.9) {$s$};
+\node[trnb,text width=11mm]  (b)  at (1.95,0.9) {$b$};
+\node[prvb,text width=13mm]  (rg) at (3.8,0.9) {$\rho_g$};
+\node[archb,text width=26mm] (tr) at (6.55,0.9) {$\ell_{\mathrm{tr}}=\frac{s-b}{e^{\rho_g}}$};
+\node[outb,text width=18mm]  (ptr) at (9.5,0.9) {$\hat p=\sigma(\ell_{\mathrm{tr}})$};
+\foreach \a/\b in {s2/b,b/rg,rg/tr,tr/ptr} \draw[ar] (\a)--(\b);
+
+\node[prvb,text width=13mm]  (mg)   at (12.3,0.9) {$m_g$};
+\node[lossb,text width=32mm] (marg) at (15.7,0.9) {margin $\mathrm{ReLU}(z\!\cdot\!c_r-m_g)$};
+\draw[ar] (mg)--(marg);
+\node[lab] at (14.0,0.15) {side branch on same row};
+
+% -------- Spine 3: deploy logit --------
+\node[lab,anchor=west] at (-0.2,-0.55)
+  {\textbf{3.\ Deploy logit (shared $\rho$; private discarded); starts from same $s$}};
+\node[archb,text width=13mm] (s3)  at (0,-1.6) {$s$};
+\node[trnb,text width=11mm]  (b2)  at (1.95,-1.6) {$b$};
+\node[trnb,text width=13mm]  (rho) at (3.8,-1.6) {$\rho$};
+\node[depb,text width=26mm]  (dp)  at (6.55,-1.6) {$\ell_{\mathrm{dep}}=\frac{s-b}{e^{\rho}}$};
+\node[outb,text width=18mm]  (pdp) at (9.5,-1.6) {$\hat p=\sigma(\ell_{\mathrm{dep}})$};
+\foreach \a/\b in {s3/b2,b2/rho,rho/dp,dp/pdp} \draw[ar] (\a)--(\b);
+
+% Single cross-spine link: vertically aligned ρ_g → ρ
+\draw[ard] (rg.south) -- (rho.north);
+\node[lab] at (7.2,-2.55) {only cross-spine arrow (dashed): EMA $\rho\leftarrow 0.99\rho+0.01\rho_g$};
+\end{tikzpicture}
+\caption{Internal Arch4C architecture as three parallel horizontal spines. Each spine is left-to-right with no under-row chords; the only cross-spine arrow is the dashed EMA $\rho_g\!\to\!\rho$.}
+\label{fig:internal}
+\end{figure}
+\end{landscape}
+
+\subsection{Box-by-box explanation (Diagram~2)}
+
+\subsubsection*{Unit feature $z$}
+\textbf{Purpose:} stable directional representation of a face crop.\\
+\textbf{Input:} CLIP CLS $h$. \textbf{Operation:} $z=h/\|h\|_2$. \textbf{Output:} $z\in\mathbb{R}^{1024}$ on the sphere.\\
+\textbf{Trainable?} Indirectly via LN $\theta$ inside the encoder.\\
+\textbf{Code:} \texttt{encode()} in \texttt{M18.ipynb}.
+
+\subsubsection*{Prototype buffers $c_r,c_f$}
+\textbf{Purpose:} estimate class centroids in feature space.\\
+\textbf{Operation:} EMA of batch means (coeff.\ $0.99$); counters $n_r,n_f$; final \texttt{exact\_prototypes} refresh.\\
+\textbf{Gradients:} none (stop-grad buffers).\\
+\textbf{Why:} replaces a learned linear $W\in\mathbb{R}^{2\times 1024}$ at deploy time.
+
+\subsubsection*{Geometry $w,\bar m,s$}
+\[
+w=\mathrm{norm}(c_f-c_r),\quad
+\bar m=\tfrac12(c_r+c_f),\quad
+s=(z-\bar m)^\top w.
+\]
+\textbf{Interpretation:} signed projection of $z$ onto the real$\to$fake prototype axis, relative to the midpoint.
+
+\subsubsection*{Shared $b,\rho$}
+\textbf{$b$:} Adam-updated bias on the score.\\
+\textbf{$\rho$:} deploy log-temperature; \textbf{EMA} from active $\rho_g$: $\rho\leftarrow 0.99\rho+0.01\rho_g$.\\
+\textbf{Deployed params from head:} 2 (with $\theta$: $102402$).
+
+\subsubsection*{Private $(m_g,\rho_g)$ --- detailed}
+\begin{itemize}
+\item \textbf{What it is:} for each $g\in\{\mathrm{DF},\mathrm{F2F},\mathrm{FS},\mathrm{NT}\}$, two scalars.
+\item \textbf{What it is not:} not a latent vector $z_{\mathrm{priv}}=W z$; no mapping network in code.
+\item \textbf{How used:} $\rho_g$ sets train temperature; $m_g$ sets fake-vs-$c_r$ margin; both enter PSC, $\lambda$ penalty, and (via $\hat p$) BGTC.
+\item \textbf{Init:} $m_g=0.1$, $\rho_g=\log 0.1$.
+\item \textbf{Deploy:} discarded entirely.
+\item \textbf{Code:} \texttt{Arch4CState.m}, \texttt{.rho\_g}; \texttt{arch4c\_loss\_locked}.
+\end{itemize}
+
+\subsubsection*{Train vs deploy logit}
+Same geometry; only the temperature source changes ($\rho_g$ vs $\rho$).\\
+\textbf{Probability:} $\hat p=\sigma(\ell)$. CE uses logits $[0,\ell]$.
+
+% =====================================================================
+\section{Diagram 3 --- Locked Loss and Gradient Flow}\label{sec:d3}
+% =====================================================================
+
+\begin{landscape}
+\begin{figure}[p]\centering
+\begin{tikzpicture}[font=\scriptsize, every node/.style={align=center}]
+% ===== FORWARD: single spine =====
+\node[lab] at (0,2.35) {\textbf{Forward (one spine, left $\to$ right)}};
+\node[trnb,text width=16mm] (inp) at (0,1.15) {$z,y,g$};
+\node[archb,text width=20mm] (ell) at (2.5,1.15) {$\ell(b,\rho_g)$};
+\node[lossb,text width=40mm] (L0) at (6.4,1.15)
+  {$\mathcal{L}_0=$ CE + align + unif + margin($m_g$) + $\lambda$ pen.};
+\node[lossb,text width=14mm] (psc) at (10.4,1.15) {PSC};
+\node[lossb,text width=14mm] (bgt) at (12.5,1.15) {BGTC};
+\node[lossb,text width=34mm] (L) at (15.9,1.15)
+  {$\mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathrm{PSC}+\kappa_{\mathrm{BGTC}}\mathrm{BGTC}$};
+\draw[ar] (inp)--(ell)--(L0)--(psc)--(bgt)--(L);
+
+% ===== Handoff lane in the gap (no box crossings) =====
+\draw[arb] (L.south) -- ++(0,-0.55) -| ++(-15.9,-0.55) coordinate (hand);
+\node[lab] at (8.0,-0.05) {handoff in open gap (does not cross boxes)};
+
+% ===== UPDATES: separate spine =====
+\node[lab] at (0,-0.85) {\textbf{Updates (second spine, left $\to$ right)}};
+\node[lossb,text width=14mm] (Lb) at (0,-2.0) {$\mathcal{L}$};
+\node[trnb,text width=16mm] (th) at (2.7,-2.0) {Adam $\theta$\\(LNs)};
+\node[trnb,text width=14mm] (bb) at (5.2,-2.0) {Adam $b$};
+\node[prvb,text width=16mm] (pm) at (7.8,-2.0) {Adam $m_g$};
+\node[prvb,text width=16mm] (pr) at (10.5,-2.0) {Adam $\rho_g$};
+\node[depb,text width=16mm] (ema) at (13.2,-2.0) {EMA $\rho$};
+\node[archb,text width=18mm] (pro) at (15.9,-2.0) {EMA proto};
+\draw[arb] (hand) -- (Lb.north);
+\draw[arb] (Lb)--(th)--(bb)--(pm)--(pr);
+\draw[ard] (pr)--(ema);
+\draw[ard] (ema)--(pro);
+\node[lab] at (14.5,-2.85) {dashed = no Adam (buffers / EMA only)};
+\end{tikzpicture}
+\caption{Locked \texttt{PSC\_BGTC} loss: forward on one horizontal spine; Adam/EMA on a second spine. The red handoff travels in the open gap between spines, never through boxes.}
+\label{fig:lossgrad}
+\end{figure}
+\end{landscape}
+
+\subsection{Equations (exact locked recipe)}
+
+\paragraph{Baseline $\mathcal{L}_0$.}
+\begin{align}
+\mathcal{L}_{\mathrm{CE}}&=\mathrm{mean}\,\mathrm{CE}([0,\ell_i],y_i),\quad \ell_i=\ell(z_i;b,\rho_g),\\
+d_{ij}^{2}&=(2-2z_i^\top z_j)_+,\quad
+\mathcal{L}_{\mathrm{align}}=\mathrm{mean}_{y_i=y_j}d_{ij}^{2},\quad
+\mathcal{L}_{\mathrm{unif}}=\log\mathrm{mean}\,e^{-2d_{ij}^{2}},\\
+\mathcal{L}_{\mathrm{margin}}&=\mathrm{mean}_{y=1}\mathrm{ReLU}(z^\top c_r-m_g),\quad
+\mathcal{L}_{\mathrm{pen}}=\lambda(m_g^{2}+\rho_g^{2}),\\
+\mathcal{L}_0&=\mathcal{L}_{\mathrm{CE}}+0.1\,\mathcal{L}_{\mathrm{align}}+0.5\,\mathcal{L}_{\mathrm{unif}}
++1\cdot\mathcal{L}_{\mathrm{margin}}+\mathcal{L}_{\mathrm{pen}}.
+\end{align}
+
+\paragraph{PSC / BGTC.}
+\begin{align}
+\mathcal{L}_{\mathrm{PSC}}&=(m_g-\alpha\rho_g-\gamma)^{2},\quad\alpha=0.5,\ \gamma=0,\ \kappa_{\mathrm{PSC}}=0.1,\\
+\mathcal{L}_{\mathrm{BGTC}}&=(\bar p_{\mathrm{real}}-\varepsilon)^{2}+(\bar p_{\mathrm{fake}}-(1-\varepsilon))^{2},
+\quad\varepsilon=0.1,\ \kappa_{\mathrm{BGTC}}=0.5,\ \hat p=\sigma(\ell).
+\end{align}
+
+\paragraph{Plain-language reading.}
+CE pushes correct real/fake decisions under a generator-specific temperature.
+Align/uniform organise features on the sphere (adopted regularisers).
+Margin pushes fakes away from the real prototype using private $m_g$.
+PSC couples private margin and temperature.
+BGTC calibrates batch-average probabilities via the private temperature.
+$\lambda$ keeps private scalars from exploding.
+
+\paragraph{Who gets gradients?}
+Adam updates: $\theta$ (LNs), $b$, active $m_g$, active $\rho_g$.\\
+No Adam: non-LN CLIP, linear \texttt{head}, prototypes, shared $\rho$ (EMA only), inactive generators' private scalars.
+
+% =====================================================================
+\section{Diagram 4 --- Training vs Inference}\label{sec:d4}
+% =====================================================================
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=5mm and 4mm]
+\node[font=\small\bfseries] at (0,0.8) {Training pipeline};
+\node[rawb] (t1) at (0,0) {Load FF++\\index + RAM crops};
+\node[prepb,right=of t1] (t2) {Augment +\\CLIP norm};
+\node[frzb,right=of t2] (t3) {Frozen CLIP\\+ LN forward};
+\node[archb,right=of t3] (t4) {Prototype\\score};
+\node[prvb,right=of t4] (t5) {Private\\$(m_g,\rho_g)$};
+\node[lossb,right=of t5] (t6) {Locked $\mathcal{L}$};
+\node[trnb,below=of t6] (t7) {Adam update\\$\theta,b,m_g,\rho_g$};
+\node[depb,left=of t7] (t8) {EMA $\rho$,\\EMA proto};
+\node[outb,left=of t8] (t9) {Epoch eval\\video AUC};
+\draw[ar] (t1)--(t2)--(t3)--(t4)--(t5)--(t6);
+\draw[arb] (t6)--(t7); \draw[ard] (t7)--(t8); \draw[ar] (t8)--(t9);
+\end{tikzpicture}
+
+\vspace{6mm}
+\begin{tikzpicture}[font=\scriptsize,node distance=5mm and 5mm]
+\node[font=\small\bfseries] at (0,0.8) {Inference / deploy pipeline};
+\node[rawb] (i1) at (0,0) {Unseen video\\crops};
+\node[prepb,right=of i1] (i2) {CLIP norm\\(no train aug)};
+\node[frzb,right=of i2] (i3) {Frozen CLIP\\+ trained LN};
+\node[archb,right=of i3] (i4) {Frozen proto\\geometry + $b,\rho$};
+\node[outb,right=of i4] (i5) {$\hat p=\sigma(\ell)$};
+\node[outb,right=of i5] (i6) {Mean over\\frames $\to\hat y$};
+\node[lossb,below=of i4,text width=40mm] (miss) {\textbf{Absent:} private $(m_g,\rho_g)$,\\$\mathcal{L}$, backprop, Adam};
+\draw[ar] (i1)--(i2)--(i3)--(i4)--(i5)--(i6);
+\draw[ard] (miss)--(i4);
+\end{tikzpicture}
+\caption{Training path (top) versus deploy path (bottom). Code: \texttt{train\_step} / \texttt{predict\_probs} in \texttt{M18}; eval loaders in \texttt{M22b}.}
+\label{fig:traininf}
+\end{figure}
+
+\subsection{Training box notes}
+\begin{itemize}
+\item \textbf{Round-robin sampler:} 900 steps/epoch; each batch is one fake generator + reals.
+\item \textbf{Hyperparams:} batch 128, 10 epochs, cosine LR $3{\times}10^{-4}\!\to\!10^{-5}$, warmup 1 epoch, bf16 encode.
+\item \textbf{Checkpoint:} \texttt{last.pt} stores $\theta,b,\rho,m,\rho_g,\mathrm{proto}$.
+\item \textbf{Selection:} fixed 10-epoch final eval (no early-stop in locked export).
+\end{itemize}
+
+\subsection{Inference box notes}
+\begin{itemize}
+\item Same crop geometry; no JPEG train aug required at test (uint8$\to$/255$\to$CLIP norm).
+\item Private dict may exist on disk but is \textbf{not} read for $\ell$.
+\item Cross-dataset eval reuses the same deploy math (e.g.\ \texttt{M22b.predict\_arch4c}).
+\end{itemize}
+
+% =====================================================================
+\section{Parameter Efficiency}\label{sec:params}
+% =====================================================================
+
+\begin{table}[H]\centering\small
+\caption{Parameter roles in Arch4C (from \texttt{M0}/\texttt{M18} asserts).}\label{tab:pe}
+\begin{tabular}{lrrr}
+\toprule
+Component & Count & Train? & Deployed? \\
+\midrule
+CLIP non-LN weights & $\sim 3\times 10^8$ & frozen & used \\
+LayerNorms (50) & 102{,}400 & yes & yes \\
+Shared $b,\rho$ & 2 & yes / EMA & yes \\
+Private $(m_g,\rho_g)$ & 8 & yes & \textbf{no} \\
+Linear head $1024\to 2$ & 2{,}050 & frozen unused & unused \\
+Prototype buffers & $2\times 1024$ & buffers & yes \\
+\midrule
+Deployed trainable $P$ & \textbf{102{,}402} & & \\
+vs Arch1 deployed & 104{,}450 & & $-2048$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Why PEFT matters here:} full ViT-L fine-tuning is memory-heavy and easy to overfit to FF++ generators.
+Arch4C keeps the CLIP representation, adapts normalisation, and confines generator-specific behaviour to eight training-only scalars.
+
+% =====================================================================
+\section{Original Research Contributions of Arch4C}\label{sec:contrib}
+% =====================================================================
+
+\textbf{Rule:} implemented $\neq$ novel. The full pipeline (Sections~\ref{sec:d1}--\ref{sec:d4}) explains \emph{everything Arch4C does}.
+This section explains \emph{what Arch4C introduces beyond existing approaches}.
+
+\subsection{A. Completely original / project-designed (claim with caution)}
+\begin{enumerate}
+\item \textbf{Score-space private latent $(m_g,\rho_g)$.}
+Replaces Arch1's high-dimensional LN-$\delta$ with two scalars per generator acting on margin and temperature.
+Evidence: \texttt{Arch4CState}, \texttt{arch4c\_loss\_locked}.
+Needs literature check vs other generator-conditioned adapters before ``first'' wording.
+\item \textbf{PSC} $(m_g-\alpha\rho_g-\gamma)^2$.
+Couples private axes. Evidence: locked loss. Needs lit.\ search for analogues.
+\item \textbf{BGTC} batch probability targets via private temperature.
+Evidence: locked loss. Needs lit.\ search / calibration literature comparison.
+\item \textbf{Locked joint recipe} $\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}$ with frozen $\kappa$ after M16/M17 gates.
+Empirical system contribution; components must be credited separately.
+\end{enumerate}
+
+\subsection{B. Modifications / adaptations}
+\begin{itemize}
+\item Prototype / centroid classifier on CLIP features (adapted metric-learning idea).
+\item Private discard at deploy (pattern shared with GBLA; new locus).
+\item Full-LN tuning without LN-$\delta$ (vs Arch1).
+\end{itemize}
+
+\subsection{C. Adopted (not our novelty)}
+CLIP ViT-L/14; LayerNorm fine-tuning; CE; align/uniform hypersphere terms; Adam; cosine LR; MTCNN face crops; video-mean aggregation; FF++/DFD/UADFV/Celeb-DF benchmarks.
+
+\subsection{D. Needs further validation}
+Official Celeb-DF test-list protocol; richer metrics on all sets; broader external suite; literature memo for PSC/BGTC; prototype-vs-linear controlled ablation narrative for the paper.
+
+\begin{table}[H]\centering\footnotesize
+\caption{Contribution triage summary.}\label{tab:triage}
+\begin{tabular}{p{38mm}p{28mm}p{42mm}p{32mm}}
+\toprule
+Component / Method & Classification & What is ours? & Evidence \\
+\midrule
+Pretrained CLIP backbone & Adopted & None & OpenCLIP load \\
+Full LN tuning & Adopted & None as PEFT idea & \texttt{requires\_grad} on LN \\
+Prototype head & Modified & Geometry+$b,\rho$ instead of linear & \texttt{head\_parts} \\
+Private $(m_g,\rho_g)$ & Project design$^\ast$ & Score-space scalars & \texttt{Arch4CState} \\
+Mapping MLP to private space & \textbf{Not implemented} & --- & --- \\
+Align/uniform & Adopted & Coefficients only & loss code \\
+PSC / BGTC & Project design$^\ast$ & Exact forms + $\kappa$ & locked loss \\
+Deploy discard private & Modified pattern & New locus & \texttt{predict\_probs} \\
+$P=102402$ & Factual efficiency & Drop linear head & asserts \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^\ast$Defensible as project contribution after literature diligence; do not over-claim priority.}
+\end{table}
+
+% =====================================================================
+\section{Current Limitations}\label{sec:lim}
+% =====================================================================
+\begin{itemize}
+\item Private state is extremely low-dimensional (8 scalars).
+\item Deploy calibration via EMA $\rho$ can mismatch OOD score scales.
+\item FSh gains vs Arch1 are not robust; UADFV near ceiling.
+\item Celeb-DF full-set eval $\neq$ official test list; Arch4C seed coverage must be complete for paper tables.
+\item Related-work pack for PSC/BGTC still incomplete in-repo.
+\end{itemize}
+
+% =====================================================================
+\section{Arch4C: From Input Video to Final Prediction --- Complete Walkthrough}\label{sec:walk}
+% =====================================================================
+
+\begin{enumerate}
+\item \textbf{Start with a video} from FF++ (train) or an external set (test). It is labelled real or fake; if fake, it has a generator id during training.
+\item \textbf{Sample 32 frames} uniformly. Run MTCNN, keep faces with probability $\ge 0.9$, expand boxes by $1.3\times$, resize to $224\times 224$, save PNGs, write index rows keyed by \texttt{video\_id}.
+\item \textbf{Build a training batch} of $B=128$ crops (one active generator's fakes + reals). Apply augmentations and CLIP normalisation $\to$ tensor $B\times 3\times 224\times 224$.
+\item \textbf{Encode} with OpenCLIP ViT-L/14: frozen non-LN weights, trainable LayerNorms $\theta$. Take CLS $h$ and set $z=h/\|h\|_2$.
+\item \textbf{Update / read prototypes} $c_r,c_f$. Form axis $w$ and midpoint $\bar m$. Compute score $s=(z-\bar m)^\top w$.
+\item \textbf{Training branch:} load private $(m_g,\rho_g)$ for the batch generator. Logit $\ell=(s-b)/e^{\rho_g}$. Compute locked loss $\mathcal{L}$. Backprop into $\theta,b,m_g,\rho_g$. EMA-update prototypes and shared $\rho$.
+\item \textbf{Deploy branch:} ignore private state. Logit $\ell=(s-b)/e^{\rho}$. Probability $\hat p=\sigma(\ell)$.
+\item \textbf{Video decision:} average $\hat p$ over the video's crops. Compare to labels to get AUC/EER/\ldots\ or threshold for a hard real/fake call.
+\end{enumerate}
+
+That sequence is the entire implemented Arch4C story: PEFT CLIP features, prototype scores, train-only score-space privacy, locked multi-term loss, then a slim deployed detector.
+
+% =====================================================================
+\section{Glossary}\label{sec:gloss}
+% =====================================================================
+\begin{description}[style=nextline,leftmargin=2mm]
+\item[CLS token] Special transformer token summarising the image; Arch4C uses its 1024-d output.
+\item[LayerNorm (LN)] Per-token normalisation with trainable $\gamma,\beta$; the main adapted weights.
+\item[Prototype / centroid] Running estimate of the mean feature of a class.
+\item[Log-temperature] Parameter $\rho$ with $\tau=e^{\rho}$ dividing the score before sigmoid/CE.
+\item[Private latent (Arch4C)] Train-only per-generator scalars $(m_g,\rho_g)$, not a second encoder.
+\item[PSC / BGTC] Locked coupling and batch-calibration loss terms (see Section~\ref{sec:d3}).
+\item[Deployed $P$] Number of trainable parameters kept for inference ($102402$).
+\end{description}
+
+% =====================================================================
+\section*{References (verified project anchors only)}
+\addcontentsline{toc}{section}{References}
+\begin{itemize}
+\item Implementation: \texttt{M18.ipynb} (\texttt{Arch4CState}, \texttt{arch4c\_loss\_locked}, \texttt{train\_step}, \texttt{predict\_probs}).
+\item Lock record: \texttt{runs/paper\_tables/locked\_recipe.json}, \texttt{aims\_checklist.json}.
+\item Narrative diagrams: \texttt{docs4/arch4c\_score\_space.tex}.
+\item Crops: \texttt{M0.ipynb}, \texttt{M8a.ipynb}, \texttt{M9a.ipynb}, \texttt{M9d.ipynb}.
+\item External literature citations for CLIP/FF++/etc.\ should be added from a curated BibTeX --- not invented here.
+\end{itemize}
+
+\end{document}
