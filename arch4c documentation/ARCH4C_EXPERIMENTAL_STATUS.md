@@ -2,7 +2,7 @@
 
 **Rule:** Only metrics present in repository artifacts or notebook outputs are listed. Nothing is imputed.
 
-Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b` notebook outputs (Celeb-DF).
+Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF).
 
 ---
 
@@ -89,10 +89,11 @@ Checkpoints (cluster): `runs/m18/m18_PSC_BGTC_ViT-L-14_seed{s}/` (`last.pt`, `re
 ### Data
 - `faces_celebdf/real` = **888** folders; `fake` = **5645** folders.
 - Index crops: **208,040** (real 28,133 / fake 179,907).
-- Protocol: **full video set**, not official `List_of_testing_videos.txt`.
+- Protocol (M22b): **full video set** (6533 videos).
+- Protocol (M22c): official `List_of_testing_videos.txt` (**518** videos) rescored from M22b preds (no GPU).
 
 ### Checkpoint coverage caveat
-M22b discovered **8** checkpoints: Arch4C seeds **1,2 only** (seed0 missing on disk at eval time); Arch1 and λ=∞ seeds 0–2 present.
+M22b (latest run): Arch4C seeds **0–2** present after M17→M18 seed0 restore; Arch1 and λ=∞ seeds 0–2 present.
 
 ### Video-level mean±std (from M22b cell outputs)
 
@@ -100,13 +101,13 @@ M22b discovered **8** checkpoints: Arch4C seeds **1,2 only** (seed0 missing on d
 |---|---:|---|---|---|---|---|---|---|---|
 | λ=∞ | 3 | 94.27±0.58 | 99.01±0.10 | 13.33±0.90 | 91.39±0.90 | 81.45±3.38 | 95.02±0.61 | 94.97±1.23 | 95.10±2.49 |
 | Arch1 | 3 | 93.94±0.63 | 98.94±0.11 | 13.37±0.91 | 88.04±3.88 | 83.56±5.00 | 92.75±2.65 | 96.34±2.29 | 89.71±6.92 |
-| Arch4C | **2** | 92.84±0.49 | 98.77±0.09 | 14.86±0.15 | 80.25±0.90 | 84.68±0.39 | 87.30±0.66 | 98.19±0.04 | 78.59±1.09 |
+| Arch4C | **3** | 93.27±0.82 | 98.84±0.14 | 14.34±0.90 | 83.11±4.99 | 85.07±0.73 | 89.30±3.49 | 97.76±0.74 | 82.37±6.60 |
 
-Frame-level (same run): Arch4C AUC 86.09±0.86; Arch1 87.83±1.02; λ=∞ 88.42±0.82.
+Frame-level (same run): Arch4C AUC 86.73±1.26; Arch1 87.83±1.02; λ=∞ 88.42±0.82.
 
 **Do not** compare these AUCs to GenD ≈89.4 without matching the official test list.
 
-Cluster outputs written: `runs/m22b/summary.json`, `runs/paper_tables/celebdf_*.csv` (on cluster; may not be synced locally).
+Cluster outputs written: `runs/m22b/summary.json`, `runs/paper_tables/celebdf_*.csv`; after **M22c** also `runs/m22c/summary.json`, `celebdf_official_*.csv`.
 
 ---
 
@@ -132,7 +133,7 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 
 ## 9. Limitations of current evidence (before more cross-dataset work)
 
-1. **Celeb-DF:** ranking flips (λ=∞ ≥ Arch1 > Arch4C on AUC); Arch4C seed0 missing in M22b; full-set protocol ≠ paper protocol.
+1. **Celeb-DF:** ranking flips (λ=∞ ≥ Arch1 > Arch4C on AUC on full set); run **M22c** for paper-protocol numbers on the official test list.
 2. **FSh:** no clear Arch4C win vs Arch1.
 3. **UADFV:** saturated; small absolute gaps.
 4. **Paper tables** emphasize video AUC — journal may need EER/AP on FF++/DFD as well (extend eval export).
@@ -143,8 +144,8 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 
 ## 10. Remaining validation checklist
 
-- [ ] Restore Arch4C `m18` seed0 checkpoint into M22b; refresh Celeb-DF mean±std with n=3. *(notebook patched: M22b copies `runs/m17/PSC_BGTC/.../last.pt` → `runs/m18/..._seed0/`; re-run discovery + eval cell on cluster)*
-- [ ] Optional: filter Celeb-DF to official test list; re-score.
+- [x] Restore Arch4C `m18` seed0 checkpoint into M22b; refresh Celeb-DF mean±std with n=3. *(M22b patched; seed0 restored from M17; full-set n=3 confirmed in latest run.)*
+- [x] **M22c ready:** official `List_of_testing_videos.txt` rescoring from `runs/m22b/preds_*.csv` — run on cluster; writes `runs/m22c/` and `runs/paper_tables/celebdf_official_*.csv`.
 - [ ] Export FF++/DFD/UADFV AP/EER/F1 for Arch4C vs Arch1 (parity with M22b metric set).
 - [ ] Finish remaining external datasets under the same face-crop protocol.
 - [ ] Literature comparison table with verified citations and matched protocols.
