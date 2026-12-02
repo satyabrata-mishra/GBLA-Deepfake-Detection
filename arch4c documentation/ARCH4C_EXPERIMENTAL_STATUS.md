@@ -143,7 +143,7 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 
 ## 10. Remaining validation checklist
 
-- [ ] Restore Arch4C `m18` seed0 checkpoint into M22b; refresh Celeb-DF mean±std with n=3.
+- [ ] Restore Arch4C `m18` seed0 checkpoint into M22b; refresh Celeb-DF mean±std with n=3. *(notebook patched: M22b copies `runs/m17/PSC_BGTC/.../last.pt` → `runs/m18/..._seed0/`; re-run discovery + eval cell on cluster)*
 - [ ] Optional: filter Celeb-DF to official test list; re-score.
 - [ ] Export FF++/DFD/UADFV AP/EER/F1 for Arch4C vs Arch1 (parity with M22b metric set).
 - [ ] Finish remaining external datasets under the same face-crop protocol.
