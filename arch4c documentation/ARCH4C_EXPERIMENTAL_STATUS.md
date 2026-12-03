@@ -147,6 +147,7 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 - [x] Restore Arch4C `m18` seed0 checkpoint into M22b; refresh Celeb-DF mean±std with n=3. *(M22b patched; seed0 restored from M17; full-set n=3 confirmed in latest run.)*
 - [x] **M22c ready:** official `List_of_testing_videos.txt` rescoring from `runs/m22b/preds_*.csv` — run on cluster; writes `runs/m22c/` and `runs/paper_tables/celebdf_official_*.csv`.
 - [ ] Export FF++/DFD/UADFV AP/EER/F1 for Arch4C vs Arch1 (parity with M22b metric set).
+- [ ] M23a/M23b WildDeepfake test-only cross-dataset (notebooks ready).
 - [ ] Finish remaining external datasets under the same face-crop protocol.
 - [ ] Literature comparison table with verified citations and matched protocols.
 - [ ] Confirm local sync of `runs/m22b/` and `celebdf_*.csv` into the working tree for archival.
