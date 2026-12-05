@@ -1,0 +1,148 @@
+% =====================================================================
+%  Arch4C --- Novelties we plan to claim (short professor brief)
+%  Compile: tectonic ARCH4C_NOVELTIES_PROFESSOR_BRIEF.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=6pt,topsep=3pt,parsep=0pt}
+
+\newcommand{\where}[1]{%
+  \vspace{1pt}\noindent{\footnotesize\textit{where}\quad #1}\par\vspace{1pt}%
+}
+
+\begin{document}
+\vspace*{-8mm}
+
+\begin{enumerate}
+  \item \textbf{Score-space generator-private latent \((m_g,\rho_g)\).}\\
+  For each training manipulation method \(g\), we keep only two train-time scalars:
+  \[
+  (m_g,\,\rho_g)\in\mathbb{R}^{2}
+  \quad\text{(optimized in training; discarded at deploy)}.
+  \]
+  \where{%
+  \(g\) = generator id (DF, F2F, FS, NT);\quad
+  \(m_g\) = private margin;\quad
+  \(\rho_g\) = private log-temperature.}
+  These modulate the decision score / CE temperature / margin loss; they are \textbf{not} offsets on encoder weights (unlike Arch1).
+  \emph{Why claim this:} private adaptation without shipping generator-specific parameters.
+
+  \item \textbf{Private Scale Coupling (PSC).}\\
+  \[
+  \mathcal{L}_{\mathrm{PSC}}=(m_g-\alpha\rho_g-\gamma)^2
+  \]
+  \where{%
+  \(\mathcal{L}_{\mathrm{PSC}}\) = coupling loss;\quad
+  \(\alpha{=}0.5\), \(\gamma{=}0\) = locked coefficients;\quad
+  \(m_g,\rho_g\) as above.}
+  Couples the two private axes so margin and temperature cannot drift independently.
+  \emph{Why claim this:} explicit regularizer designed for our private latent.
+
+  \item \textbf{Batch Gate Temperature Calibration (BGTC).}\\
+  \[
+  \mathcal{L}_{\mathrm{BGTC}}=(\bar p_{\mathrm{real}}-\varepsilon)^2+(\bar p_{\mathrm{fake}}-(1-\varepsilon))^2
+  \]
+  \where{%
+  \(\bar p_{\mathrm{real}},\bar p_{\mathrm{fake}}\) = batch-mean fake probabilities on real/fake samples;\quad
+  \(\varepsilon{=}0.1\) = target offset;\quad
+  probabilities use temperature \(\rho_g\).}
+  \emph{Why claim this:} training-time calibration through \(\rho_g\) (strongest single NT ablation gain).
+
+  \item \textbf{Locked private-aware training recipe.}\\
+  \[
+  \mathcal{L}
+  =
+  \mathcal{L}_0
+  +
+  \kappa_{\mathrm{PSC}}\,\mathcal{L}_{\mathrm{PSC}}
+  +
+  \kappa_{\mathrm{BGTC}}\,\mathcal{L}_{\mathrm{BGTC}}
+  \]
+  \where{%
+  \(\mathcal{L}_0\) = baseline (CE + align/unif + margin + \(\lambda\) penalty);\quad
+  \(\kappa_{\mathrm{PSC}}{=}0.1\), \(\kappa_{\mathrm{BGTC}}{=}0.5\) = locked weights;\quad
+  \(\mathcal{L}\) = total train loss.}
+  Fixed recipe from ablation (M16--M18) under a pre-registered gate.
+  \emph{Why claim this:} reproducible methodological package.
+
+  \item \textbf{Prototype head as enabling design.}\\[2pt]
+  \[
+  c_r=\mathrm{norm}(c_r^{\mathrm{raw}}),\quad
+  c_f=\mathrm{norm}(c_f^{\mathrm{raw}}),\quad
+  w=\mathrm{norm}(c_f-c_r),\quad
+  \bar m=\tfrac12(c_r+c_f)
+  \]
+  \where{%
+  \(c_r,c_f\) = real/fake prototypes;\quad
+  \(c_r^{\mathrm{raw}},c_f^{\mathrm{raw}}\) = EMA buffers;\quad
+  \(\mathrm{norm}(\cdot)\) = L2 unit normalization;\quad
+  \(w\) = class-separation direction;\quad
+  \(\bar m\) = prototype midpoint.}
+  \[
+  s(z)=(z-\bar m)^\top w,\qquad
+  \ell(z;b,r)=\frac{s(z)-b}{e^{r}},\qquad
+  \hat p=\sigma(\ell)
+  \]
+  \where{%
+  \(z\) = L2-normalized CLIP CLS feature;\quad
+  \(s(z)\) = raw score;\quad
+  \(b\) = shared bias;\quad
+  \(r\in\{\rho_g,\rho\}\) = log-temperature (train/deploy);\quad
+  \(\ell\) = logit;\quad
+  \(\sigma\) = sigmoid;\quad
+  \(\hat p\) = fake probability.}
+  \[
+  P_{\mathrm{linear}}=1024\times 2+2=2050
+  \quad\text{(frozen / not shipped)}
+  \]
+  \where{%
+  \(P_{\mathrm{linear}}\) = parameter count of the unused \(1024\to 2\) linear head.}
+  \emph{Claim carefully:} adaptation of known prototype/cosine classifiers---not ``we invent prototype learning.''
+
+  \item \textbf{Parameter-efficient optimization under a strict deploy budget.}\\[2pt]
+  \[
+  \underbrace{\theta}_{\text{LN}\,102\,400}
+  \;\cup\;
+  \{b\}
+  \;\cup\;
+  \underbrace{\{(m_g,\rho_g)\}_{g=1}^{4}}_{\text{train-only}\,8}
+  \quad\Rightarrow\quad
+  P_{\mathrm{train}}=102\,410
+  \]
+  \where{%
+  \(\theta\) = trainable LayerNorm parameters;\quad
+  \(b\) = shared bias;\quad
+  \((m_g,\rho_g)\) = 8 private scalars;\quad
+  \(P_{\mathrm{train}}\) = train-time optimized count.}
+  \[
+  P_{\mathrm{deploy}}
+  =
+  |\theta|+|\{b,\rho\}|
+  =
+  102\,402
+  \;<\;
+  P_{\mathrm{Arch1}}=104\,450
+  \]
+  \where{%
+  \(\rho\) = shared deploy log-temperature;\quad
+  \(P_{\mathrm{deploy}}\) = shipped trainable count;\quad
+  \(P_{\mathrm{Arch1}}\) = Arch1 deploy budget.}
+  \[
+  \rho \leftarrow 0.99\,\rho + 0.01\,\rho_g
+  \]
+  \where{%
+  EMA update of shared \(\rho\) from the active generator's \(\rho_g\) (no large trainable head).}
+  \emph{Why claim this:} generator-aware training with a compact deployable budget.
+\end{enumerate}
+
+\end{document}

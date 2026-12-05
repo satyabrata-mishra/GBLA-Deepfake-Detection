@@ -1,0 +1,66 @@
+1. **Score-space generator-private latent \((m_g,\rho_g)\).**  
+   \[
+   (m_g,\,\rho_g)\in\mathbb{R}^{2}
+   \quad\text{(optimized in training; discarded at deploy)}.
+   \]
+   *where* \(g\) = generator id (DF, F2F, FS, NT); \(m_g\) = private margin; \(\rho_g\) = private log-temperature.  
+   These modulate the decision score / CE temperature / margin loss; they are **not** offsets on encoder weights (unlike Arch1).  
+   *Why claim this:* private adaptation without shipping generator-specific parameters.
+
+2. **Private Scale Coupling (PSC).**  
+   \[
+   \mathcal{L}_{\mathrm{PSC}}=(m_g-\alpha\rho_g-\gamma)^2
+   \]
+   *where* \(\mathcal{L}_{\mathrm{PSC}}\) = coupling loss; \(\alpha=0.5\), \(\gamma=0\) = locked coefficients; \(m_g,\rho_g\) as above.  
+   *Why claim this:* explicit regularizer designed for our private latent.
+
+3. **Batch Gate Temperature Calibration (BGTC).**  
+   \[
+   \mathcal{L}_{\mathrm{BGTC}}=(\bar p_{\mathrm{real}}-\varepsilon)^2+(\bar p_{\mathrm{fake}}-(1-\varepsilon))^2
+   \]
+   *where* \(\bar p_{\mathrm{real}},\bar p_{\mathrm{fake}}\) = batch-mean fake probabilities on real/fake samples; \(\varepsilon=0.1\) = target offset; probabilities use temperature \(\rho_g\).  
+   *Why claim this:* training-time calibration through \(\rho_g\) (strongest single NT ablation gain).
+
+4. **Locked private-aware training recipe.**  
+   \[
+   \mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathcal{L}_{\mathrm{PSC}}+\kappa_{\mathrm{BGTC}}\mathcal{L}_{\mathrm{BGTC}}
+   \]
+   *where* \(\mathcal{L}_0\) = baseline (CE + align/unif + margin + \(\lambda\) penalty); \(\kappa_{\mathrm{PSC}}=0.1\), \(\kappa_{\mathrm{BGTC}}=0.5\) = locked weights; \(\mathcal{L}\) = total train loss.  
+   *Why claim this:* reproducible methodological package.
+
+5. **Prototype head as enabling design.**  
+   \[
+   c_r=\mathrm{norm}(c_r^{\mathrm{raw}}),\quad
+   c_f=\mathrm{norm}(c_f^{\mathrm{raw}}),\quad
+   w=\mathrm{norm}(c_f-c_r),\quad
+   \bar m=\tfrac12(c_r+c_f)
+   \]
+   *where* \(c_r,c_f\) = real/fake prototypes; \(c_r^{\mathrm{raw}},c_f^{\mathrm{raw}}\) = EMA buffers; \(\mathrm{norm}(\cdot)\) = L2 unit normalization; \(w\) = class-separation direction; \(\bar m\) = prototype midpoint.  
+   \[
+   s(z)=(z-\bar m)^\top w,\qquad
+   \ell(z;b,r)=\frac{s(z)-b}{e^{r}},\qquad
+   \hat p=\sigma(\ell)
+   \]
+   *where* \(z\) = L2-normalized CLIP CLS feature; \(s(z)\) = raw score; \(b\) = shared bias; \(r\in\{\rho_g,\rho\}\) = log-temperature (train/deploy); \(\ell\) = logit; \(\sigma\) = sigmoid; \(\hat p\) = fake probability.  
+   \[
+   P_{\mathrm{linear}}=1024\times 2+2=2050 \quad\text{(frozen / not shipped)}
+   \]
+   *where* \(P_{\mathrm{linear}}\) = parameter count of the unused \(1024\to 2\) linear head.  
+   *Claim carefully:* adaptation of known prototype/cosine classifiers—not “we invent prototype learning.”
+
+6. **Parameter-efficient optimization under a strict deploy budget.**  
+   \[
+   \theta \cup \{b\} \cup \{(m_g,\rho_g)\}_{g=1}^{4}
+   \quad\Rightarrow\quad
+   P_{\mathrm{train}}=102410
+   \]
+   *where* \(\theta\) = trainable LayerNorm parameters; \(b\) = shared bias; \((m_g,\rho_g)\) = 8 private scalars; \(P_{\mathrm{train}}\) = train-time optimized count.  
+   \[
+   P_{\mathrm{deploy}}=|\theta|+|\{b,\rho\}|=102402 < P_{\mathrm{Arch1}}=104450
+   \]
+   *where* \(\rho\) = shared deploy log-temperature; \(P_{\mathrm{deploy}}\) = shipped trainable count; \(P_{\mathrm{Arch1}}\) = Arch1 deploy budget.  
+   \[
+   \rho \leftarrow 0.99\,\rho + 0.01\,\rho_g
+   \]
+   *where* EMA update of shared \(\rho\) from the active generator's \(\rho_g\).  
+   *Why claim this:* generator-aware training with a compact deployable budget.

@@ -1,0 +1,321 @@
+% =====================================================================
+%  Arch4C --- Genuine Research Novelties (Journal Integrity Memo)
+%  Companion to ARCH4C_GENUINE_RESEARCH_NOVELTIES.md
+%  Compile: tectonic ARCH4C_GENUINE_RESEARCH_NOVELTIES.tex
+% =====================================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,margin=1.8cm,headheight=14pt]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\urlstyle{tt}
+
+\setlist{itemsep=1.5pt,topsep=3pt,parsep=0pt,leftmargin=1.4em}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\definecolor{hdr}{HTML}{1A5276}
+\definecolor{boxbg}{HTML}{F4F7FA}
+\definecolor{warn}{HTML}{922B21}
+\definecolor{ok}{HTML}{1B7F3B}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\pill}[2]{\textcolor{#1}{\textbf{#2}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{hdr}{Arch4C --- Genuine Research Novelties}}
+\fancyhead[R]{\small Journal integrity memo}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\vspace{-8mm}\textbf{Arch4C: Genuine Research Novelties}\\[2pt]
+\large Journal Integrity Memo --- Defensible Contribution Analysis}
+\author{Implementation truth: \code{M18.ipynb}, \code{locked\_recipe.json}\\
+Companion Markdown: \code{ARCH4C\_GENUINE\_RESEARCH\_NOVELTIES.md}}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-8mm}
+
+\begin{center}
+\fcolorbox{hdr}{boxbg}{\begin{minipage}{0.96\textwidth}
+\small
+\textbf{Purpose.} Identify only contributions that can be scientifically and defensibly claimed for a journal submission.\\
+\textbf{Rule.} Implemented \(\neq\) novel.\quad Experimentally observed \(\neq\) universally proven.\quad Renamed prior art \(\neq\) originality.\\
+\textbf{Status labels.}
+\emph{Confirmed (project-original)} = designed here, distinct from prior arches, with code evidence.
+\emph{Potential novelty} = project-original formulation; absolute ``first in literature'' requires an external related-work pass.
+\end{minipage}}
+\end{center}
+
+\section{Research direction}
+
+Arch4C is a \textbf{parameter-efficient CLIP deepfake detector} trained on FaceForensics++ (c23) and evaluated cross-dataset.
+Relative to our Arch1 (GBLA) baseline---full LayerNorm tuning, linear head, and high-dimensional private LayerNorm offsets---Arch4C keeps frozen CLIP ViT-L/14 + full LayerNorm adaptation, but relocates generator-private adaptation into a \textbf{compact score-space latent}, replaces the deployed linear classifier with a \textbf{prototype (centroid) head}, and optimizes a locked private-aware objective
+\[
+\mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathcal{L}_{\mathrm{PSC}}+\kappa_{\mathrm{BGTC}}\mathcal{L}_{\mathrm{BGTC}}.
+\]
+At deployment, private variables are discarded (\(P=102\,402\)).
+
+The scientific question is not ``can CLIP detect deepfakes?'' (already established), but whether \textbf{generator-conditioned score-space adaptation + coupling/calibration losses} can improve discrimination and in-domain generalization while remaining deployable without generator identity.
+
+\section{Genuine / potential novel contributions}
+
+\subsection*{Novelty 1: Score-space generator-private latent \((m_g,\rho_g)\)}
+
+\paragraph{What is novel?}
+For each training generator \(g\), Arch4C maintains two train-only scalars---a private margin \(m_g\) and a private log-temperature \(\rho_g\)---that modulate \textbf{decision-score geometry}, not encoder weights.
+Training logits use \(\rho_g\); the margin term uses \(m_g\); both enter \(\lambda\)-penalties and the locked extras.
+At inference, all \((m_g,\rho_g)\) are discarded and a shared EMA temperature \(\rho\) is used.
+
+\paragraph{What is our contribution?}
+We designed this private locus as the Arch4C successor to (i)~Arch1's high-dimensional LN-offset private \(\delta_g\) and (ii)~Arch3's rejected feature-space private \(\delta_g\).
+The private state is explicitly linked to the loss (CE temperature, ReLU margin vs.\ \(c_r\), PSC, BGTC), with \textbf{eight} train-only numbers rather than \(P\)-dimensional offsets.
+
+\paragraph{Advantage.}
+\begin{itemize}
+  \item \emph{Expected (design):} generator-specific hardness is absorbed in score space; deploy remains generator-agnostic.
+  \item \emph{Demonstrated:} locked Arch4C improves \textbf{seen} and \textbf{NT} video AUC vs.\ Arch1 / full-LN \(\lambda=\infty\) on the locked FF++ protocol (\code{main\_comparison.csv}).
+        Cross-dataset behavior is \textbf{mixed}; generalization must not be overclaimed as universal.
+\end{itemize}
+
+\paragraph{Why it matters.}
+Deepfake training data are mixtures over generators.
+A private mechanism that conditions training without shipping generator-specific parameters is valuable for realistic deployment.
+Relocating privacy out of the backbone clarifies what must generalize: shared LN + prototype geometry.
+
+\paragraph{Evidence / claim strength.}
+\code{Arch4CState.m}/\code{rho\_g}; \code{head\_logit}; \code{arch4c\_loss\_locked}; \code{predict\_probs}; formulation \S4--6.
+\pill{ok}{Confirmed (project-original locus)}; mark absolute priority claims as \emph{potential} until a literature pass.
+
+\subsection*{Novelty 2: Private Scale Coupling (PSC)}
+
+\paragraph{What is novel?}
+\[
+\mathcal{L}_{\mathrm{PSC}}=(m_g-\alpha\rho_g-\gamma)^2,
+\quad (\alpha,\gamma,\kappa_{\mathrm{PSC}})=(0.5,0.0,0.1).
+\]
+PSC prevents the two private axes from drifting independently under \(\mathcal{L}_0\).
+
+\paragraph{What is our contribution?}
+We introduced PSC during the M16\(\to\)M17 loss lock as an explicit regularizer on the \emph{joint} private state---not renamed weight-decay or soft-margin.
+
+\paragraph{Advantage.}
+\begin{itemize}
+  \item \emph{Expected:} more stable private manifold; better-conditioned temperature--margin trade-off.
+  \item \emph{Demonstrated:} vs.\ \(\mathcal{L}_0\), PSC improves mean NT (\(86.65\to 87.34\)) and DFD slightly; joint PSC\_BGTC further improves NT/DFD (\code{loss\_ablation.csv}). PSC alone is \textbf{not} sufficient for the lock gate.
+\end{itemize}
+
+\paragraph{Why it matters.}
+Without coupling, private margin and temperature can compensate each other arbitrarily, weakening interpretability and the EMA deploy temperature.
+PSC is a minimal inductive bias that coordinates the private state.
+
+\paragraph{Evidence / claim strength.}
+\code{extra\_psc} in \code{M18}; \code{locked\_recipe.json}; ablation CSV.
+\pill{warn}{Potential novelty}---defend the formula + role; do not claim ``first coupling loss in ML'' without related-work search.
+
+\subsection*{Novelty 3: Batch Gate Temperature Calibration (BGTC)}
+
+\paragraph{What is novel?}
+\[
+\mathcal{L}_{\mathrm{BGTC}}=(\overline{\hat p}_{\mathrm{real}}-\varepsilon)^2+(\overline{\hat p}_{\mathrm{fake}}-(1-\varepsilon))^2,
+\]
+with \(\varepsilon=0.1\), \(\kappa_{\mathrm{BGTC}}=0.5\), and \(\hat p=\sigma(\ell(\cdot;b,\rho_g))\).
+
+\paragraph{What is our contribution?}
+We designed BGTC as a \textbf{private-temperature-aware} batch calibration pressure inside the Arch4C train loop (M16/M17), distinct from post-hoc temperature scaling on a frozen model.
+
+\paragraph{Advantage.}
+\begin{itemize}
+  \item \emph{Expected:} discourages collapsed/overconfident batch probability mass; steers \(\rho_g\) toward usable deploy temperatures via EMA.
+  \item \emph{Demonstrated:} BGTC alone yields the largest single-term NT jump (\(86.65\to 89.20\)); joint lock reaches \(89.42\pm 0.19\) NT and best DFD among Arch4C loss variants.
+\end{itemize}
+
+\paragraph{Why it matters.}
+In multi-generator PEFT training, logit-scale drift is a practical failure mode.
+A lightweight batch objective that calibrates through the same private temperature used in CE is aligned with the private-latent design.
+
+\paragraph{Evidence / claim strength.}
+\code{extra\_bgtc}; ablation CSV; EMA \(\rho\) in \code{train\_step}.
+\pill{warn}{Potential novelty}---claim our specific batch-gated form tied to private \(\rho_g\), not calibration in general.
+
+\subsection*{Novelty 4: Locked private-aware objective \(\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}\)}
+
+\paragraph{What is novel?}
+The scientific unit of Arch4C is the \textbf{locked joint objective} binding CE, hypersphere regularizers, private margin/penalty, PSC, and BGTC under fixed \(\kappa\) values selected by a pre-registered gate (NT \(\ge 81.21\), DFD \(\ge 95.5\)).
+
+\paragraph{What is our contribution?}
+We designed, ablated (M16), locked (M17), and multi-seed validated (M18) the recipe \code{loss\_id=PSC\_BGTC}---an empirical methodological contribution.
+
+\paragraph{Advantage.}
+\begin{itemize}
+  \item \emph{Demonstrated:} joint lock beats L0 / PSC-only / BGTC-only on (NT, DFD); main table leads Arch1 on Seen/NT/DFD under the locked FF++ protocol.
+  \item \emph{Not demonstrated as universal SOTA:} Celeb-DF and some externals do not show Arch4C dominance; FSh is tied/noisy vs.\ Arch1.
+\end{itemize}
+
+\paragraph{Why it matters.}
+Journal reviewers evaluate reproducible recipes.
+A frozen loss with ablations and multi-seed tables is more defensible than an unablated multipartite loss.
+
+\paragraph{Evidence / claim strength.}
+\code{LOCKED\_LOSS\_ID}, \code{arch4c\_loss\_locked}, \code{locked\_recipe.json}, comparison/ablation CSVs.
+\pill{ok}{Confirmed as project method}; originality is \textbf{system-level}, not a new fundamental loss theorem.
+
+\subsection*{Novelty 5: Prototype head replacing the deployed linear classifier (adaptation)}
+
+\paragraph{What is novel?}
+Class EMA prototypes \(c_r,c_f\) define
+\[
+w=\mathrm{norm}(c_f-c_r),\quad
+\bar m=\tfrac12(c_r+c_f),\quad
+\ell=\frac{(z-\bar m)^\top w-b}{e^{r}}.
+\]
+The \(1024\to 2\) linear head is frozen/unused; deployed head parameters are essentially \(b\) and \(\rho\) plus stored prototypes.
+
+\paragraph{What is our contribution?}
+We \textbf{adapted} prototype / cosine-classifier geometry to locked Arch4C and paired it with score-space privacy.
+Prototype classification itself is \textbf{not} invented here (ProtoNets / metric learning / cosine heads are prior art).
+
+\paragraph{Advantage.}
+\begin{itemize}
+  \item \emph{Expected / factual:} removes \(2\,050\) linear parameters; deploy \(P=102\,402<104\,450\); geometric real/fake reading compatible with private margins.
+  \item \emph{Demonstrated jointly:} main-table gains are for \textbf{full Arch4C}, not an isolated prototype-vs-linear ablation under identical private/loss settings.
+\end{itemize}
+
+\paragraph{Why it matters.}
+For PEFT detectors, the head choice determines capacity and the interface to private score-space variables.
+A prototype head makes margin/temperature private states meaningful.
+
+\paragraph{Evidence / claim strength.}
+\code{head\_parts}, \code{head\_logit}, \code{update\_prototypes}, \code{predict\_probs}; param asserts in \code{M18}.
+\emph{Modified / adapted}---enabling design choice, not a headline invention claim.
+
+\section{Existing versus original component comparison}
+
+{\small
+\begin{longtable}{L{3.3cm}L{2.4cm}L{2.6cm}L{6.2cm}}
+\toprule
+\textbf{Component} & \textbf{Classification} & \textbf{Claimable?} & \textbf{Reason} \\
+\midrule
+\endhead
+Pretrained CLIP ViT-L/14 & Existing & \textbf{No} & Adopted backbone \\
+Full LayerNorm fine-tuning & Existing & \textbf{No} & PEFT / LNCLIP-style; also in Arch1 \\
+L2-normalized CLS & Existing & \textbf{No} & Standard representation \\
+Align / uniform regularizers & Existing (adopted) & \textbf{No} as invention & Prior hypersphere losses; we set coeffs \\
+Linear real/fake head & Existing (unused) & \textbf{No} & Frozen; not deployed \\
+Prototype / centroid head & Modified / adapted & \textbf{Only as adaptation} & Known family; pairing with score-space private is ours \\
+Arch1 GBLA LN-\(\delta\) private & Prior in-repo & \textbf{No for Arch4C} & Predecessor locus replaced \\
+Score-space private \((m_g,\rho_g)\) & Designed here & \textbf{Yes (locus)} & Distinct from Arch1/Arch3; lit.\ check before ``first ever'' \\
+Private-aware CE temp / margin & Designed (composition) & \textbf{Yes as composition} & Temp/margins exist; generator-private use in this head is ours \\
+PSC & Designed here & \textbf{Yes, potential} & Exact coupling in locked loss; verify analogues \\
+BGTC & Designed here & \textbf{Yes, potential} & Exact batch targets via private temp; verify calibration lit. \\
+Locked \(\mathcal{L}_0+\mathrm{PSC}+\mathrm{BGTC}\) & Empirical system & \textbf{Yes as recipe} & Ablation-locked; not a theorem \\
+Train/deploy discard of private & Pattern (modified) & \textbf{Weak alone} & Shared with GBLA-style methods; claim instantiation \\
+Deployed \(P=102\,402\) & Design consequence & \textbf{Factual, not PEFT theory} & Drop linear head + do not ship private \\
+Custom \code{AdamSlots} / cosine LR & Implementation & \textbf{No} & Standard optimization \\
+Unused stubs (\code{m\_real}, CGSS, ARSD) & Experimental debris & \textbf{No} & Not in locked model \\
+\bottomrule
+\end{longtable}
+}
+
+\section{Ranking of contributions}
+
+Criteria: originality, technical significance, impact on deepfake detection, implementation evidence, journal defensibility.
+
+{\small
+\begin{tabular}{c L{3.6cm} L{2.6cm} L{2.2cm} L{2.4cm} L{2.0cm}}
+\toprule
+\textbf{Rank} & \textbf{Contribution} & \textbf{Originality} & \textbf{Significance} & \textbf{Impact} & \textbf{Defend} \\
+\midrule
+1 & Score-space private \((m_g,\rho_g)\) & High (vs priors); \emph{potential} vs global lit. & High & High & Strong \\
+2 & BGTC (+ private temp) & Med--high (\emph{potential}) & High (largest NT gain) & Med--high & Strong w/ lit. \\
+3 & PSC & Medium (\emph{potential}) & Medium & Medium & Strong as coupling \\
+4 & Locked joint objective & Medium (recipe) & High (reproducibility) & Medium & Strong \\
+5 & Prototype head adaptation & Low--medium & Medium (enabler) & Medium & Moderate \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{2mm}
+\textbf{Strongest 2--3 for paper emphasis:}
+(1)~score-space private latent;
+(2)~private-aware locked losses with emphasis on \textbf{BGTC} and supporting \textbf{PSC};
+(3)~integrated Arch4C training/deploy recipe.
+Treat the prototype head as supporting architecture, not the headline invention.
+
+\section{Recommended novelty claims for the journal paper}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{We propose Arch4C}, a CLIP LayerNorm-adapted deepfake detector that replaces high-dimensional private encoder offsets with a \textbf{compact generator-private score-space latent} \((m_g,\rho_g)\) used only during training.
+  \item \textbf{We introduce two private-aware training terms}, Private Scale Coupling (PSC) and Batch Gate Temperature Calibration (BGTC), and lock them with a private-aware baseline loss \(\mathcal{L}_0\) under a fixed recipe validated by ablation.
+  \item \textbf{We instantiate a prototype score head} that removes the deployed linear classifier, yielding \(P=102\,402\) trainable deploy parameters while remaining compatible with score-space privacy.
+  \item \textbf{Empirically}, under our locked FF++ protocol, Arch4C improves Seen and NeuralTextures video AUC relative to Arch1 GBLA and full-LN baselines, with supporting DFD gains; we report mixed external results transparently.
+\end{enumerate}
+
+Preferred framing until the literature memo is complete:\\
+\emph{``Within parameter-efficient CLIP deepfake detection, we relocate generator-private adaptation to score space and couple it with PSC/BGTC\ldots''}\\
+Avoid: \emph{``We are the first to propose temperature scaling / prototype classification / LayerNorm tuning.''}
+
+\section{Claims to avoid or further validate}
+
+{\small
+\begin{tabular}{L{5.2cm} L{2.6cm} L{6.0cm}}
+\toprule
+\textbf{Claim} & \textbf{Status} & \textbf{Action} \\
+\midrule
+Inventing CLIP, LN tuning, align/uniform, or prototype learning & \textbf{Avoid} & Cite as prior; describe our use \\
+\(P=102\,402\) as a new PEFT algorithm & \textbf{Avoid} & Report as budget outcome \\
+Universal cross-dataset superiority & \textbf{Avoid / qualify} & Celeb-DF: \(\lambda=\infty \ge\) Arch1 $>$ Arch4C; FSh tied; report dataset-wise \\
+Matching GenD / SOTA without matched protocols & \textbf{Avoid} & Match protocol before comparison \\
+PSC/BGTC as unprecedented in all of ML & \textbf{Needs lit.\ validation} & Search calibration, margin--temp coupling, adapters \\
+Unused M16 terms (CGSS, ARSD) / stubs as contributions & \textbf{Avoid} & Not in locked Arch4C \\
+Isolated causal credit to prototype head alone & \textbf{Needs ablation} & Current gains are system-level \\
+Shared vs per-generator private necessity & \textbf{Partially open} & Controlled ablation before strong locality claims \\
+\bottomrule
+\end{tabular}
+}
+
+\section{Honest assessment}
+
+Arch4C has \textbf{fewer absolute foundational inventions} than a casual reading of the architecture diagram might suggest: the backbone and several loss ingredients are adopted.
+What is genuinely \emph{ours} is the \textbf{relocation of generator-private adaptation into a two-scalar score-space latent}, the \textbf{PSC and BGTC terms} that make that latent trainable and stable, and the \textbf{locked end-to-end recipe} that improves key in-domain / hard-generator metrics under a strict parameter budget.
+
+That is a coherent, defensible journal story if phrased as a \textbf{methodological system contribution} with ablation support---not as a claim to have reinvented CLIP-based deepfake detection.
+Absolute priority language for PSC/BGTC should remain marked \emph{potential} until related-work verification is completed.
+
+\section{Primary evidence index}
+
+{\footnotesize\sloppy
+\begin{tabular}{L{4.6cm} L{10.2cm}}
+\toprule
+\textbf{Item} & \textbf{Location} \\
+\midrule
+Locked implementation & \path{M18.ipynb} \\
+Loss lock path & \path{M16} \(\to\) \path{M17} \(\to\) \path{M18} \\
+Equations & \path{arch4c documentation/ARCH4C_MATHEMATICAL_FORMULATION.md} \\
+Prior triage & \path{arch4c documentation/ARCH4C_RESEARCH_CONTRIBUTIONS.md} \\
+Metrics & \path{runs/paper_tables/main_comparison.csv}, \path{loss_ablation.csv}, \path{locked_recipe.json} \\
+Experimental caveats & \path{arch4c documentation/ARCH4C_EXPERIMENTAL_STATUS.md} \\
+Markdown companion & \path{research_documentation/ARCH4C_GENUINE_RESEARCH_NOVELTIES.md} \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{4mm}
+\begin{center}
+\small\textcolor{hdr}{\textit{Integrity rule: do not exaggerate novelty to make the architecture appear more innovative than the evidence supports.}}
+\end{center}
+
+\end{document}
