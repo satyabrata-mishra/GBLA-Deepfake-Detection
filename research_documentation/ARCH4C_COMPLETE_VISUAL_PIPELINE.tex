@@ -356,18 +356,21 @@ Same geometry; only the temperature source changes ($\rho_g$ vs $\rho$).\\
 \begin{tikzpicture}[font=\scriptsize, every node/.style={align=center}]
 % ===== FORWARD: single spine =====
 \node[lab] at (0,2.35) {\textbf{Forward (one spine, left $\to$ right)}};
-\node[trnb,text width=16mm] (inp) at (0,1.15) {$z,y,g$};
-\node[archb,text width=20mm] (ell) at (2.5,1.15) {$\ell(b,\rho_g)$};
-\node[lossb,text width=40mm] (L0) at (6.4,1.15)
-  {$\mathcal{L}_0=$ CE + align + unif + margin($m_g$) + $\lambda$ pen.};
-\node[lossb,text width=14mm] (psc) at (10.4,1.15) {PSC};
-\node[lossb,text width=14mm] (bgt) at (12.5,1.15) {BGTC};
-\node[lossb,text width=34mm] (L) at (15.9,1.15)
-  {$\mathcal{L}=\mathcal{L}_0+\kappa_{\mathrm{PSC}}\mathrm{PSC}+\kappa_{\mathrm{BGTC}}\mathrm{BGTC}$};
+\node[trnb,text width=14mm] (inp) at (0,1.15) {$z,y,g$};
+\node[archb,text width=18mm] (ell) at (2.3,1.15) {$\ell(b,\rho_g)$};
+\node[lossb,text width=46mm,minimum height=12mm] (L0) at (6.5,1.15)
+  {$\mathcal{L}_0=$ CE + align + unif\\[1pt]
+   + margin($m_g$) + $\lambda$\,pen.};
+\node[lossb,text width=14mm] (psc) at (10.7,1.15) {PSC};
+\node[lossb,text width=14mm] (bgt) at (12.8,1.15) {BGTC};
+\node[lossb,text width=40mm,minimum height=14mm] (L) at (16.2,1.15)
+  {$\mathcal{L}=\mathcal{L}_0$\\[1pt]
+   $+\,\kappa_{\mathrm{PSC}}\cdot\mathrm{PSC}$\\[1pt]
+   $+\,\kappa_{\mathrm{BGTC}}\cdot\mathrm{BGTC}$};
 \draw[ar] (inp)--(ell)--(L0)--(psc)--(bgt)--(L);
 
 % ===== Handoff lane in the gap (no box crossings) =====
-\draw[arb] (L.south) -- ++(0,-0.55) -| ++(-15.9,-0.55) coordinate (hand);
+\draw[arb] (L.south) -- ++(0,-0.55) -| ++(-16.2,-0.55) coordinate (hand);
 \node[lab] at (8.0,-0.05) {handoff in open gap (does not cross boxes)};
 
 % ===== UPDATES: separate spine =====
@@ -377,8 +380,8 @@ Same geometry; only the temperature source changes ($\rho_g$ vs $\rho$).\\
 \node[trnb,text width=14mm] (bb) at (5.2,-2.0) {Adam $b$};
 \node[prvb,text width=16mm] (pm) at (7.8,-2.0) {Adam $m_g$};
 \node[prvb,text width=16mm] (pr) at (10.5,-2.0) {Adam $\rho_g$};
-\node[depb,text width=16mm] (ema) at (13.2,-2.0) {EMA $\rho$};
-\node[archb,text width=18mm] (pro) at (15.9,-2.0) {EMA proto};
+\node[depb,text width=16mm] (ema) at (13.4,-2.0) {EMA $\rho$};
+\node[archb,text width=18mm] (pro) at (16.2,-2.0) {EMA proto};
 \draw[arb] (hand) -- (Lb.north);
 \draw[arb] (Lb)--(th)--(bb)--(pm)--(pr);
 \draw[ard] (pr)--(ema);
