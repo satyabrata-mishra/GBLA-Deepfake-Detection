@@ -1,3 +1,12 @@
+**Initial-phase SOTA / foundations we started from**
+
+- **Adopted as baseline (M1):** Yermakov et al., *Deepfake Detection that Generalizes Across Benchmarks* (LNCLIP-DF / GenD), WACV 2026 / arXiv:2508.06248 — frozen CLIP + LayerNorm tuning + CE/align/uniform.
+- **Backbone / losses / crops:** CLIP (Radford et al., 2021); alignment & uniformity (Wang & Isola, 2020); FaceForensics++ (Rössler et al., 2019); MTCNN (Zhang et al., 2016).
+- **Literature phase (studied; mostly not adopted):** Mapping Networks (Sen & Mukherjee) — inspired failed M2 latent; Breaking Manifold Continuity / VQ detection (Wang et al.); CA-SOADD (Zhao et al.) — leave-one-generator-out idea; Tian et al. unsupervised multimodal (visual-only path not taken).
+- **Our early method after the baseline:** Arch1 GBLA — generator-private LN offsets \(\delta_g\) on top of LNCLIP-DF (later replaced by Arch4C score-space privacy).
+
+---
+
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  
    \[
    (m_g,\,\rho_g)\in\mathbb{R}^{2}

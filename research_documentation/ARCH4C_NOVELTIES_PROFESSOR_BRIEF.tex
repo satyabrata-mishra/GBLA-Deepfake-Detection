@@ -23,6 +23,27 @@
 \begin{document}
 \vspace*{-8mm}
 
+\noindent\textbf{Initial-phase SOTA / foundations we started from}\\[2pt]
+{\footnotesize
+\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=1pt]
+  \item \textbf{Adopted as baseline (M1):}
+  Yermakov et al., \emph{Deepfake Detection that Generalizes Across Benchmarks} (LNCLIP-DF / GenD), WACV 2026 / arXiv:2508.06248 --- frozen CLIP + LayerNorm tuning + CE/align/uniform.
+  \item \textbf{Backbone / losses / crops:}
+  CLIP (Radford et al., 2021);
+  alignment \& uniformity (Wang \& Isola, 2020);
+  FaceForensics++ (R\"ossler et al., 2019);
+  MTCNN face crops (Zhang et al., 2016).
+  \item \textbf{Literature phase (studied; mostly not adopted):}
+  Mapping Networks (Sen \& Mukherjee) --- inspired failed M2 latent;
+  Breaking Manifold Continuity / VQ real-centric detection (Wang et al.);
+  CA-SOADD (Zhao et al.) --- motivated leave-one-generator-out thinking;
+  Tian et al.\ unsupervised multimodal detection (visual-only path not taken).
+  \item \textbf{Our early method after the baseline:}
+  Arch1 GBLA --- generator-private LN offsets \(\delta_g\) on top of the LNCLIP-DF recipe (later replaced by Arch4C score-space privacy).
+\end{itemize}
+}
+
+\vspace{2mm}
 \begin{enumerate}
   \item \textbf{Score-space generator-private latent \((m_g,\rho_g)\).}\\
   For each training manipulation method \(g\), we keep only two train-time scalars:
