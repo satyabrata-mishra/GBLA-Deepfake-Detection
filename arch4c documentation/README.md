@@ -19,5 +19,6 @@ End-to-end technical record of the locked **Arch4C + `PSC_BGTC`** recipe.
 | `ARCH4C_RESEARCH_CONTRIBUTIONS.md` | Novelty triage |
 | `ARCH4C_JOURNAL_METHODOLOGY.md` | Manuscript methodology draft |
 | `ARCH4C_EXPERIMENTAL_STATUS.md` | Verified metrics + gaps |
+| `ARCH4C_EXPERIMENT_LOG.md` | Post-lock experiment records (EXP-M28 onward) + supervisor feedback tracker |
 
 **Truth order:** `M18.ipynb` / `runs/paper_tables/` ≻ Markdown ≻ narrative. No training or architecture changes were made for this documentation pack.
