@@ -230,7 +230,7 @@ Arch4C is slightly ahead under JPEG at every quality level, by 0.4–0.9 AUC poi
 | Architecture | Arch4C + `PSC_BGTC`, locked (M18 checkpoints, seeds 0/1/2). **No training, no weight change.** |
 | Prototypes | Exact training-set prototypes saved by M28a (`runs/m28a/prototypes/exact_arch4c_s{k}.pt`) |
 | Comparators | Arch1 and λ=∞: existing predictions in `runs/m22b`–`m27b`, `runs/m28a` (not re-run) |
-| Execution status | **Prepared, not executed** |
+| Execution status | **Executed** on CDAC (A100-SXM4-40GB, torch 2.6.0+cu124, open_clip 3.3.0); 10/10 cells, 0 errors; inference 119.5 min for 1,419,319 crops × 3 seeds |
 
 ### Decision (recorded before execution)
 On 2026-12-11 the user approved **exact prototypes as the reported Arch4C head for every dataset**. This was decided
@@ -263,6 +263,95 @@ external sign is not predictable.
 ### Files
 - Outputs (cluster): `runs/m29/<dataset>/preds_arch4c_s{k}.csv` (EMA re-run), `preds_arch4c_exact_s{k}.csv`,
   `runs/m29/summary.json`, `runs/paper_tables/arch4c_exact_external*.csv`.
+
+### Results
+All numbers below are copied from the executed `M29.ipynb`. Video AUC is given as mean ± std over seeds 0/1/2.
+
+**R1. Acceptance check passed.** The M29 EMA head reproduces every M22b–M27b and M22c file: frame-level probabilities
+are identical (max |Δ| = 0.0) and max |Δ video AUC| = 4.9e-6 across 7 sets × 3 seeds. The exact-head results are therefore usable.
+
+**R2. Corrected external table (video AUC).** Arch4C uses exact prototypes everywhere; DFD/UADFV come from M28a.
+
+| Dataset | Arch4C exact (reported) | Arch4C EMA (historical) | Arch1 | λ=∞ |
+|---|---|---|---|---|
+| DFD | 96.65±0.10 | 96.46±0.08 | 96.48±0.20 | 96.36±0.32 |
+| UADFV | 99.26±0.33 | 99.60±0.19 | 99.54±0.18 | 99.43±0.05 |
+| Celeb-DF (official 518) | 90.58±1.42 | 91.26±1.35 | 92.34±0.60 | 92.62±0.78 |
+| WildDeepfake | 93.62±0.80 | 93.34±1.14 | 93.89±0.70 | 92.90±1.52 |
+| PolyGlotFake | 90.15±0.43 | 89.40±0.57 | 88.02±1.23 | 87.74±1.77 |
+| FakeAVCeleb | 95.30±0.34 | 95.84±0.03 | 96.05±0.05 | 95.97±0.25 |
+| OpenForensics (image) | 76.16±1.53 | 75.38±1.63 | 78.96±1.48 | 76.84±1.71 |
+| DF-40 (9 gens) | 92.33±0.40 | 92.09±0.52 | 92.11±0.32 | 92.34±0.92 |
+| **Mean of 8 external** | **91.76±0.25** | 91.67±0.31 | **92.17±0.21** | 91.78±0.82 |
+| Celeb-DF (full 6533, suppl.) | 92.82±0.93 | 93.27±0.82 | 93.94±0.63 | 94.27±0.58 |
+
+**R3. EMA − exact gap (disclosure).** The sign is mixed. EMA is better on Celeb-DF-518 (+0.68), FakeAVCeleb (+0.54),
+Celeb-DF full (+0.46) and UADFV (+0.33). Exact is better on OpenForensics (−0.78), PolyGlotFake (−0.75), WildDeepfake (−0.28),
+DF-40 (−0.24) and DFD (−0.18). The mean of the 8 external datasets moves by only +0.08 (exact 91.76 vs EMA 91.67).
+
+**R4. Balanced accuracy at 0.5 (no CIs).** Mean of 8 external: Arch4C exact 84.88±0.56, EMA 84.37±0.54, Arch1 84.26±0.26,
+λ=∞ 83.70±1.50. The exact head moves the operating point: PolyGlotFake 78.21 → 82.77, WildDeepfake 83.96 → 86.67,
+UADFV 98.30 → 93.88, Celeb-DF-518 81.89 → 79.31.
+
+**R5. Paired bootstrap of video AUC (B = 1000, Arch4C exact − baseline, 95% CI).**
+
+| Dataset | − Arch1 | − λ=∞ |
+|---|---|---|
+| PolyGlotFake | **+2.13 [+1.61, +2.64]** | **+2.41 [+1.83, +3.02]** |
+| DFD | +0.16 [−0.13, +0.45] | +0.29 [−0.10, +0.71] |
+| DF-40 | +0.22 [−0.11, +0.54] | −0.01 [−0.36, +0.34] |
+| WildDeepfake | −0.27 [−2.20, +1.71] | +0.72 [−0.95, +2.56] |
+| UADFV | −0.28 [−1.29, +0.27] | −0.17 [−1.29, +0.67] |
+| FakeAVCeleb | **−0.75 [−0.98, −0.52]** | **−0.67 [−0.91, −0.41]** |
+| Celeb-DF (official 518) | **−1.76 [−3.03, −0.56]** | **−2.05 [−3.53, −0.65]** |
+| OpenForensics | **−2.80 [−3.01, −2.58]** | **−0.68 [−0.94, −0.45]** |
+| Celeb-DF full (suppl.) | **−1.13 [−1.53, −0.72]** | **−1.45 [−1.94, −0.99]** |
+
+Of the 8 external datasets, Arch4C exact is significantly better on 1, tied on 4 and significantly worse on 3, against both baselines.
+
+### Conclusions
+1. The prototype inconsistency is resolved. Every Arch4C number is now from one head (exact). The EMA numbers stay as
+   historical records, and the gap table (R3) is disclosed.
+2. Correcting the head does **not** change the cross-dataset picture. Arch4C is on par with λ=∞ on the external mean
+   (91.76 vs 91.78) and 0.42 below Arch1. It is significantly better only on PolyGlotFake and significantly worse on
+   Celeb-DF, FakeAVCeleb and OpenForensics.
+3. The paper's claim must rest on the in-domain hard-generator result (FF++ NT 89.42±0.19 vs 86.45±1.24 / 87.51±0.37,
+   M18/M20), the parameter budget, and the mechanism/geometry analysis (EXP-M28). It must not claim better cross-dataset
+   generalisation.
+4. The EXP-M28 calibration and threshold analysis used the EMA head for the 6 externals scored in M29. It has to be
+   re-run on the exact head so the calibration tables match the reported head. That can be done on CPU from the files M29 saved.
+
+---
+
+## EXP-M28c — Calibration analysis on the reported (exact) Arch4C head + video-level post-hoc sensitivity
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M28c (re-analysis of EXP-M28; no new predictions) |
+| Notebook | `M28c.ipynb` (CPU only) |
+| Date prepared | 2026-12-11 |
+| Inputs | `runs/m28a/` (FF++ val/test, perturbations, DFD, UADFV), `runs/m29/` (Arch4C exact + EMA on the 6 other externals), `runs/m22b`–`m27b`, `runs/m22c` (Arch1, λ=∞) |
+| Execution status | **Prepared, not executed** |
+
+### Why
+EXP-M28 measured calibration with the EMA head on 6 of the 8 external datasets. Since EXP-M29, the reported Arch4C head
+is the exact head everywhere, so the calibration and threshold tables must be recomputed on it. EXP-M28 conclusion 5 also
+noted that TS was fitted on frames but evaluated on video means, which handicaps the post-hoc baseline.
+
+### What changes relative to M28b
+1. "Arch4C" = exact head (`arch4c_exact_s{k}`) on all datasets; the EMA head is kept as the reference row "Arch4C-EMA".
+2. The EXP-M28 pre-registered criteria (C1a–C1d, C2) are re-applied unchanged to the reported head.
+3. **Sensitivity analysis (post-hoc, not pre-registered as a claim):** two video-level calibrators fitted on FF++ val
+   (original + DF/F2F/FS/NT videos) by NLL on x = logit(video-mean P(fake)):
+   - video TS: σ(x / T);
+   - Platt: σ(a·x + c).
+   They are applied to every model, and ECE, Brier and balanced accuracy at 0.5 are reported. Caveat: c absorbs the FF++ val
+   fake prevalence (0.80), which does not transfer to the externals' prevalence.
+
+### Decision rule (stated before execution)
+- If the criteria still fail on the exact head, calibration stays an analysis (no change to the EXP-M28 decision).
+- The sensitivity results are reported whatever their direction. They cannot by themselves turn calibration into a
+  headline claim, because they were defined after EXP-M28 had been seen.
 
 ### Results
 _Pending execution on CDAC._
