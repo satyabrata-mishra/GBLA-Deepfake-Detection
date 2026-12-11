@@ -17,10 +17,10 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | # | Feedback point | Status | Addressed by |
 |---|---|---|---|
 | 1 | Meta-learn (m_g, ρ_g) under LOGO / invariant-learning framing (IRM, V-REx, GroupDRO) | **Not pursued** — would change the locked method (future work) | — |
-| 2a | Gradient analysis of ρ_g | In progress | EXP-M28 (H1, H2, analytic derivation + autograd check) |
+| 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
-| 2c | Geometry study (w, per-generator scalars vs CLIP space) | In progress | EXP-M28 (geometry section) |
-| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | In progress (TS baseline, ECE/Brier, val threshold, crop-level perturbations). Label-smoothing baseline needs training → pending | EXP-M28; LS baseline = later experiment |
+| 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
+| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Answered negatively (EXP-M28 R4, R9)**: all pre-registered criteria fail; calibration reported as analysis only. Open: video-level / Platt post-hoc baseline (CPU); label smoothing not run | EXP-M28 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
 | 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C and PEFT Pareto need training → pending | EXP-M28 (CIs); later experiments |
 
@@ -37,7 +37,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | Comparators | Arch1 GBLA λ=0.01 and full LN λ=∞ (M20/M4 checkpoints), seeds 0/1/2 |
 | Datasets | FF++ c23 val + test (M0 crops), DFD, UADFV (new predictions in M28a); Celeb-DF full + official list, WildDeepfake, PolyGlotFake, FakeAVCeleb, OpenForensics, DF-40 (existing `runs/m22b…m27b/preds_*.csv`) |
 | Execution environment | CDAC OnDemand (A100-SXM4-40GB expected; verified in the notebook's first cells) |
-| Execution status | **Prepared, not executed** |
+| Execution status | **Executed** on CDAC 2026-12-10 (A100-SXM4-40GB, torch 2.6.0+cu124, open_clip 3.3.0); M28a 12/12 cells, M28b 22/22 cells, 0 errors |
 
 ### Objective
 Answer feedback points 2 and 3 (and the CI part of 5) for the locked model without retraining:
@@ -101,7 +101,171 @@ whether the calibration framing is viable before any training is spent on a labe
 - Outputs (cluster): `runs/m28a/`, `runs/m28b/`, `runs/paper_tables/calibration_*.csv`.
 
 ### Results
-_Pending execution on CDAC. Add results here only from the executed `M28a.ipynb` / `M28b.ipynb` outputs._
+All numbers below are copied from the executed notebook outputs. Format: mean ± std over seeds 0/1/2 unless stated.
+Metrics ×100 except NLL. In M28b, "FF++ test" means all 6 categories (FaceShifter included), so its AUC (95.65) is not the
+"seen" AUC (96.69, M28a 5.1).
+
+**R1. Reproduction (M28a 5.1).** `arch4c_exact`, `arch1` and `laminf` reproduce `per_seed_all.csv` on every FF++/DFD/UADFV
+column for all 9 checkpoints. Max |diff| = 0.005 AUC points.
+
+**R2. Prototype variant: EMA vs exact (M28a 3.2, 5.2; M28b 9.3). H3 holds.**
+- cos(w_EMA, w_exact) = 0.838 / 0.785 / 0.789 (seeds 0/1/2). |m̄_EMA − m̄_exact| ≈ 0.75–0.78.
+- Video AUC, EMA − exact (mean over seeds):
+
+  | seen | DF | F2F | FS | NT | FSh | DFD | UADFV |
+  |---|---|---|---|---|---|---|---|
+  | −0.15 | +0.01 | +0.10 | −0.07 | **−0.64** | **−0.52** | −0.18 | +0.33 |
+
+- FF++ val video ECE (raw): EMA 10.7 / 15.3 / 13.8, exact 6.3 / 7.9 / 7.0.
+- Consequence: M18's FF++/DFD/UADFV numbers (exact) and the M22b–M27b external numbers (EMA) come from two different
+  heads. The external datasets were **not** re-scored with exact prototypes in this experiment.
+
+**R3. Temperatures fitted on FF++ val (frame NLL, M28b 4.1).**
+
+| | s0 | s1 | s2 |
+|---|---|---|---|
+| Arch4C (EMA) | 0.99 | 1.10 | 1.03 |
+| Arch4C exact | 0.96 | 0.85 | 0.88 |
+| Arch1 | 1.51 | 1.76 | 1.79 |
+| λ=∞ | 1.24 | 1.31 | 1.35 |
+
+At frame level in-domain, Arch4C's learned temperature already lands near T = 1, while both baselines are
+over-confident. At video level, however, TS increased ECE for Arch1 and λ=∞ on most datasets (see R4).
+
+**R4. Calibration on the 8 external datasets (M28b 5.3). H4 holds, but not in Arch4C's favour.**
+
+| | AUC | ECE | ACE | Brier | NLL | bal-acc@0.5 | bal-acc@val | TPR@val | TNR@val |
+|---|---|---|---|---|---|---|---|---|---|
+| Arch4C raw | 91.67±0.31 | 18.28±1.63 | 18.30±1.67 | 13.63±1.06 | 0.43 | 84.37±0.54 | **84.68±0.94** | 76.38±3.58 | **92.99±1.72** |
+| Arch1 raw | 92.17±0.21 | 16.64±2.36 | 16.36±2.40 | 13.50±1.59 | 0.43 | 84.26±0.26 | 83.81±1.42 | 85.21±2.63 | 82.42±5.43 |
+| λ=∞ raw | 91.78±0.82 | **14.80±0.81** | **14.52±0.63** | **12.31±0.59** | **0.39** | 83.70±1.50 | 83.43±2.46 | 83.69±3.76 | 83.18±8.21 |
+| Arch4C TS | 91.66±0.33 | 18.46±1.86 | 18.43±1.87 | 13.66±1.10 | 0.43 | 84.38 | 84.70 | | |
+| Arch1 TS | 92.08±0.29 | 19.24±2.53 | 19.03±2.58 | 13.85±1.46 | 0.44 | 84.29 | 83.92 | | |
+| λ=∞ TS | 91.78±0.82 | 16.14±0.88 | 15.92±0.85 | 12.60±0.60 | 0.40 | 83.66 | 83.38 | | |
+
+- Per-dataset raw ECE for Arch4C / Arch1 / λ=∞: DFD 21.7 / 16.1 / 10.7, UADFV 16.2 / 11.1 / 13.2, Celeb-DF-518 15.3 / 10.9 / 10.2,
+  WildDeepfake 13.8 / 12.4 / 15.9, PolyGlotFake 38.6 / 41.6 / 36.4, FakeAVCeleb 24.3 / 22.5 / 19.5,
+  OpenForensics 10.8 / 10.5 / 9.0, DF-40 5.6 / 8.1 / 3.6.
+- Reliability diagrams (M28b 7.1): for every model on every video dataset, the curves lie **above** the diagonal, so
+  P(fake) is under-predicted. Arch4C is furthest above the diagonal on DFD, Celeb-DF and WildDeepfake. This is a
+  shift/offset error, which a single temperature (scaling around logit 0) cannot correct.
+
+**R5. Paired bootstrap, Arch4C − Arch1, B = 1000 (M28b 6.1).** 95% CIs that exclude 0:
+- ECE lower (better) on DF-40 (−2.55) and PolyGlotFake (−3.05). ECE higher (worse) on Celeb-DF-518 (+4.41), DFD (+5.61),
+  FakeAVCeleb (+1.82) and UADFV (+5.11).
+- bal-acc@val higher on Celeb-DF-518 (+4.14) and UADFV (+3.40). Lower on FakeAVCeleb (−1.06), OpenForensics (−3.50) and
+  PolyGlotFake (−0.71).
+- AUC higher on PolyGlotFake (+1.38), lower on OpenForensics (−3.58).
+- Against λ=∞, Arch4C's ECE is significantly worse on 7 of 9 sets (FF++ test included). Its bal-acc@val is
+  significantly better on Celeb-DF-518, DF-40, DFD, PolyGlotFake and UADFV, and worse on OpenForensics.
+
+**R6. Crop-level perturbations of FF++ test (M28b 7.2; no CIs computed).** AUC for Arch4C / Arch1 / λ=∞:
+
+| | clean | jpeg90 | jpeg70 | jpeg50 | jpeg30 | blur1.5 | down0.5 |
+|---|---|---|---|---|---|---|---|
+| AUC | 95.65 / 95.27 / 95.19 | 95.67 / 95.01 / 94.85 | 94.88 / 94.01 / 93.78 | 93.47 / 92.86 / 93.08 | 91.02 / 90.40 / 90.66 | 86.52 / 86.59 / 86.43 | 91.49 / 91.45 / 91.50 |
+| bal-acc@val | 88.19 / 88.90 / 87.86 | 90.50 / 89.29 / 87.90 | 88.38 / 87.93 / 86.79 | 86.86 / 85.57 / 86.05 | 83.60 / 81.86 / 82.00 | 78.64 / 79.19 / 79.02 | 83.00 / 83.38 / 81.95 |
+
+Arch4C is slightly ahead under JPEG at every quality level, by 0.4–0.9 AUC points over Arch1. It is tied under blur and down-scaling.
+
+**R7. Mechanism (M28b 8.1–8.4).**
+- Autograd confirms both analytic gradients exactly (float64).
+- **H1 holds.** ρ_NT is the largest ρ_g in all 3 seeds. But the spread of ρ_g is only 0.047 / 0.090 / 0.061, so the
+  gains e^(−ρ_g) are 7.55–8.36 and differ by at most ~10%.
+- **H2 fails.** The deployed ρ is closer to the last block's ρ_g than to the mean ρ_g in seeds 0 and 1 (|Δ| 0.004 and 0.005),
+  but not in seed 2 (0.0037 vs 0.0029). Because the ρ_g values are almost equal, H2 cannot be told apart.
+- Swapping the deployed ρ for any single ρ_g, the mean ρ_g, or TS changes Arch4C's ECE by ≤ 1.2 points and
+  bal-acc@0.5 by ≤ 0.04 (FF++ test, DFD, UADFV).
+- Margins m_g drift from about 0.11–0.16 at epoch 1 to between −0.09 and 0.08 at epoch 10. m_NT stays the largest (≈0.072–0.078).
+- Spearman(ρ_g, difficulty), with 4 points per seed: 0.4 / 0.2 / 0.2 against FF++ val AUC and the same against M5 LOGO AUC.
+
+**R8. Geometry on FF++ val (M28b 9.1).**
+- In frozen CLIP, the NT forgery direction is nearly orthogonal to DF and FS (cos −0.03, −0.09). The 4-generator mean
+  direction has cos 0.37 with NT and 0.56 with FSh.
+- After LayerNorm tuning, the shared direction has cos 0.96–0.97 with NT and 0.88–0.94 with FSh, in all three models.
+- Cosine of the decision direction with the per-generator directions:
+
+  | | DF | F2F | FS | NT | FSh |
+  |---|---|---|---|---|---|
+  | Arch4C w_EMA | 0.89–0.92 | 0.89–0.93 | 0.89–0.92 | 0.81–0.85 | 0.78–0.82 |
+  | Arch4C w_exact | 0.89–0.93 | 0.88–0.92 | 0.89–0.92 | 0.87–0.91 | 0.85–0.90 |
+  | Arch1 head | 0.82 | 0.82–0.83 | 0.80–0.82 | 0.76–0.78 | 0.73–0.78 |
+  | λ=∞ head | 0.78 | 0.79–0.80 | 0.78–0.79 | 0.73–0.75 | 0.72–0.74 |
+
+  Caveat: w is by construction a difference of class means, so it is naturally closer to mean-difference directions
+  than a linear head trained by CE.
+
+**R9. Pre-registered criteria (M28b 10.1).** C1a FAIL, C1b FAIL, C1c FAIL, C1d FAIL (2 of 8), C2 FAIL (2 of 8).
+**Decision: calibration is not a headline contribution, and no threshold-transfer superiority is claimed.**
+
+### Conclusions
+1. **Feedback point 3 is answered negatively.** Raw Arch4C is not the best-calibrated model; λ=∞ is best on mean
+   external ECE, Brier and NLL. Every model under-predicts P(fake) under domain shift, and this offset is not fixed by
+   temperature scaling. Report this as an analysis result: "PEFT CLIP detectors are mis-calibrated cross-dataset,
+   dominated by under-prediction of unseen fakes".
+2. **Arch4C's distinctive operating point** at the FF++-val threshold is high specificity (TNR 93.0 vs 82–83) at lower
+   recall (TPR 76.4 vs 84–85), with the highest mean bal-acc@val (84.68). This is descriptive only, because it was not
+   pre-registered as a claim.
+3. **Feedback point 2 (mechanism).** The analytic gradients are correct, and ρ_g orders NT as hardest (H1). But the
+   private temperatures are nearly equal, and changing the deployment temperature has a negligible effect. So ρ_g acts
+   as a training-time gradient gain, not as a deploy-time calibration device. The geometry result (LN tuning aligns
+   generator directions that are close to orthogonal in frozen CLIP; the prototype direction aligns better with NT/FSh)
+   is the stronger mechanistic story, subject to the caveat in R8.
+4. **Prototype-variant inconsistency confirmed (H3).** Reported in-domain and external Arch4C numbers use different
+   heads, and EMA is worse on NT (−0.64) and FSh (−0.52). This must be resolved before the paper tables are final.
+5. **Method caveat for the TS baseline.** TS was fitted at frame level but evaluated on video-mean probabilities, and it
+   worsened video-level ECE for the baselines. A video-level (and intercept-including, i.e. Platt) post-hoc baseline
+   is needed before claiming anything about post-hoc calibration. Such a baseline is a post-hoc sensitivity analysis,
+   not a change to the pre-registered result above.
+
+---
+
+## EXP-M29 — Re-score the external datasets with exact Arch4C prototypes
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M29 |
+| Notebook | `M29.ipynb` (GPU, inference only; the CPU analysis runs in the same notebook) |
+| Date prepared | 2026-12-11 |
+| Architecture | Arch4C + `PSC_BGTC`, locked (M18 checkpoints, seeds 0/1/2). **No training, no weight change.** |
+| Prototypes | Exact training-set prototypes saved by M28a (`runs/m28a/prototypes/exact_arch4c_s{k}.pt`) |
+| Comparators | Arch1 and λ=∞: existing predictions in `runs/m22b`–`m27b`, `runs/m28a` (not re-run) |
+| Execution status | **Prepared, not executed** |
+
+### Decision (recorded before execution)
+On 2026-12-11 the user approved **exact prototypes as the reported Arch4C head for every dataset**. This was decided
+before any external dataset had been scored with exact prototypes. The reasons are protocol consistency (M18 defines
+evaluation with exact prototypes, and the M22b–M27b runs used EMA only because M18 never re-saved the checkpoint after
+the swap), determinism, and use of training data only. **The M29 results are reported whatever their direction.**
+The M22b–M27b EMA results stay in place as historical records, and the EMA − exact gap is disclosed.
+
+### Objective
+1. Score the same evaluation units as M22b–M27b with both heads in one pass. The EMA head checks reproduction; the
+   exact head gives the numbers to report.
+2. Produce the corrected external table for Arch4C (8 external datasets plus the full Celeb-DF set as supplementary),
+   with Arch1 and λ=∞ unchanged.
+3. Save the raw score `s` so the M28b calibration analysis can be re-run on the exact head without the GPU.
+
+### Acceptance check (pre-registered)
+- EMA reproduction: |video AUC (M29 EMA) − video AUC (M22b–M27b file)| ≤ 0.1 for every dataset × seed. If it fails,
+  the exact-head results are not used until the cause is found.
+
+### Hypotheses
+None directional. In-domain, EMA − exact was NT −0.64, FSh −0.52, DFD −0.18 and UADFV +0.33 (EXP-M28 R2), so the
+external sign is not predictable.
+
+### Protocol
+- Evaluation rows are taken from the existing `preds_arch4c_s0.csv` of each dataset (same crops, same labels, same units).
+- Celeb-DF official subset: the video ids and labels in `runs/m22c/preds_official_arch4c_s0.csv`.
+- Video score = mean frame P(fake). OpenForensics unit = image; DF-40 unit = sample.
+- Paired bootstrap (B = 1000) of video AUC for Arch4C-exact − Arch1 and − λ=∞, where each family = mean over 3 seeds.
+
+### Files
+- Outputs (cluster): `runs/m29/<dataset>/preds_arch4c_s{k}.csv` (EMA re-run), `preds_arch4c_exact_s{k}.csv`,
+  `runs/m29/summary.json`, `runs/paper_tables/arch4c_exact_external*.csv`.
+
+### Results
+_Pending execution on CDAC._
 
 ### Conclusions
 _Pending._
