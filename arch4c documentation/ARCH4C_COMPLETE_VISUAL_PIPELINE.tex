@@ -99,6 +99,24 @@ No mapping/projection MLP into a high-dimensional private embedding exists in Ar
 {\large 2 December 2026\par}
 \end{titlepage}
 
+\noindent\fcolorbox{red!55!black}{yellow!7}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-11 (post-lock evaluation EXP-M28--M29; no training; architecture unchanged).}
+\begin{itemize}[leftmargin=4mm,itemsep=1pt,topsep=2pt]
+\item \textbf{Reported head:} all Arch4C numbers now use the exact training-set prototypes (M18 protocol). M22b--M27b had used
+the EMA prototypes stored in \texttt{last.pt}; all 8 external datasets were re-scored in M29.
+\item \textbf{Cross-dataset (8 external datasets):} Arch4C \(91.76{\pm}0.25\) vs Arch1 \(92.17{\pm}0.21\) vs \(\lambda{=}\infty\) \(91.78{\pm}0.82\) video AUC:
+on par, \emph{not} superior. Significantly better on PolyGlotFake; significantly worse on Celeb-DF, FakeAVCeleb and OpenForensics.
+\item \textbf{Calibration:} best in-domain (FF++ test ECE \(10.3\) vs \(20.1/17.1\)) and lowest mean external ECE/Brier/NLL; the pre-registered
+headline rule failed (4 of 8 datasets), so this is a qualified finding.
+\item \textbf{\(\rho_g\):} ends near-uniform (spread \(\le0.09\); \(\rho_{\mathrm{NT}}\) largest) with negligible deploy-time effect. Describe it as a training-time
+gradient gain, not per-generator calibration. BGTC's NT ablation gain stands (\(86.65\to89.20\)), but ``calibration through \(\rho_g\)'' is not supported.
+\item \textbf{PSC:} not derivable from the equal-logit-margin condition (\(m e^{-\rho}=\)const); kept as an empirical term (gain within \(\sim\)1 std).
+\item \textbf{Geometry:} LN tuning aligns the NT forgery direction, which is near-orthogonal to DF/FS in frozen CLIP (cos \(-0.03\)), with the shared direction (cos \(0.96\)--\(0.97\)).
+\end{itemize}
+Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md}.
+\end{minipage}}
+
+\clearpage
 \tableofcontents
 \clearpage
 \listoffigures

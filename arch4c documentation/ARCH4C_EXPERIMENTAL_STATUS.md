@@ -2,7 +2,14 @@
 
 **Rule:** Only metrics present in repository artifacts or notebook outputs are listed. Nothing is imputed.
 
-Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF).
+Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF),
+`M23b`–`M27b` (external datasets), `M28a`/`M28b`/`M28c`/`M29` (post-lock evaluation; see `ARCH4C_EXPERIMENT_LOG.md`).
+
+> **Amendment 2026-12-11.** Every reported Arch4C number now uses the **exact** training-set prototypes (EXP-M29).
+> M18 reports FF++/DFD/UADFV with exact prototypes, but `last.pt` keeps the EMA prototypes, so M22b–M27b had scored the
+> external datasets with the EMA head. Section 6 below is kept unchanged as the historical EMA record. The reported external
+> numbers are in §6b, calibration is in §6c and the mechanism results are in §6d. Sections 1–5 (FF++/DFD/UADFV, M18) were
+> already exact-head and are unchanged (reproduced to ≤ 0.005 AUC in M28a).
 
 ---
 
@@ -84,7 +91,10 @@ Checkpoints (cluster): `runs/m18/m18_PSC_BGTC_ViT-L-14_seed{s}/` (`last.pt`, `re
 
 ---
 
-## 6. Celeb-DF-v2 (M22a / M22b notebook outputs)
+## 6. Celeb-DF-v2 (M22a / M22b notebook outputs) — *historical: Arch4C rows use the EMA head*
+
+> Superseded for reporting by §6b (exact head). Arch4C Celeb-DF full AUC: EMA 93.27±0.82 → exact 92.82±0.93;
+> official 518: EMA 91.26±1.35 → exact 90.58±1.42. The Arch1 and λ=∞ rows are unaffected.
 
 ### Data
 - `faces_celebdf/real` = **888** folders; `fake` = **5645** folders.
@@ -111,6 +121,58 @@ Cluster outputs written: `runs/m22b/summary.json`, `runs/paper_tables/celebdf_*.
 
 ---
 
+## 6b. External datasets — reported numbers (EXP-M29, Arch4C exact head)
+
+Source: `M29.ipynb` outputs, `runs/paper_tables/arch4c_exact_external_*.csv`. DFD and UADFV come from M28a (identical to M18/M20).
+M29's EMA head reproduces every M22b–M27b and M22c file exactly (max |Δ video AUC| = 4.9e-6), so only the head differs.
+Unit: video (OpenForensics: image; DF-40: sample). n = 3 seeds for every cell.
+
+| Dataset | units | Arch4C (exact) | Arch1 | λ=∞ | Arch4C EMA (historical) |
+|---|---:|---|---|---|---|
+| DFD | 3,431 | 96.65±0.10 | 96.48±0.20 | 96.36±0.32 | 96.46±0.08 |
+| UADFV | 98 | 99.26±0.33 | 99.54±0.18 | 99.43±0.05 | 99.60±0.19 |
+| Celeb-DF (official 518) | 518 | 90.58±1.42 | 92.34±0.60 | 92.62±0.78 | 91.26±1.35 |
+| WildDeepfake (test) | 174 | 93.62±0.80 | 93.89±0.70 | 92.90±1.52 | 93.34±1.14 |
+| PolyGlotFake | 14,367 | 90.15±0.43 | 88.02±1.23 | 87.74±1.77 | 89.40±0.57 |
+| FakeAVCeleb (visual labels) | 21,560 | 95.30±0.34 | 96.05±0.05 | 95.97±0.25 | 95.84±0.03 |
+| OpenForensics (image) | 48,609 | 76.16±1.53 | 78.96±1.48 | 76.84±1.71 | 75.38±1.63 |
+| DF-40 (9 generators) | 7,963 | 92.33±0.40 | 92.11±0.32 | 92.34±0.92 | 92.09±0.52 |
+| **Mean of 8 external** | | **91.76±0.25** | **92.17±0.21** | 91.78±0.82 | 91.67±0.31 |
+| Celeb-DF full (suppl.) | 6,533 | 92.82±0.93 | 93.94±0.63 | 94.27±0.58 | 93.27±0.82 |
+
+Paired bootstrap (B = 1000), Arch4C − baseline video AUC: **better** on PolyGlotFake (+2.13 vs Arch1, +2.41 vs λ=∞); **worse** on
+Celeb-DF-518 (−1.76 / −2.05), FakeAVCeleb (−0.75 / −0.67) and OpenForensics (−2.80 / −0.68); n.s. on DFD, UADFV, WildDeepfake and DF-40.
+**Reading:** Arch4C is **on par** cross-dataset, not better.
+
+## 6c. Calibration (EXP-M28 → EXP-M28c, Arch4C exact head)
+
+Source: `M28c.ipynb`, `runs/paper_tables/calibration_exact_*.csv`. ECE uses 15 bins on video-level P(fake); metrics are ×100.
+
+| | FF++ test ECE | FF++ test Brier | 8-external ECE | 8-external Brier | 8-external NLL |
+|---|---|---|---|---|---|
+| Arch4C (exact) | **10.30±1.54** | **7.82±0.67** | **14.42±0.33** | **11.68±0.38** | **0.37±0.01** |
+| Arch1 | 20.05±3.78 | 13.56±2.72 | 16.64±2.36 | 13.50±1.59 | 0.43±0.05 |
+| λ=∞ | 17.10±2.64 | 11.50±1.63 | 14.80±0.81 | 12.31±0.59 | 0.39±0.02 |
+
+- Frame-level temperature fitted on FF++ val: Arch4C 0.85–0.96, Arch1 1.51–1.79, λ=∞ 1.24–1.35.
+- Raw Arch4C beats every post-hoc-calibrated baseline on mean external ECE and Brier (best baseline: λ=∞ with video TS, 14.71 / 12.28).
+- Per-dataset ECE vs Arch1: lower on 4 of 8 (DFD, FakeAVCeleb, OpenForensics, PolyGlotFake); higher on UADFV and WildDeepfake.
+- **Pre-registered headline rule (EXP-M28) fails: C1d is 4 of 8, where ≥ 5 is required.** Calibration is reported as a qualified
+  analysis result, not as a headline contribution.
+- With the EMA head (EXP-M28/M28b) the result had been negative (mean external ECE 18.28).
+
+## 6d. Mechanism and geometry (EXP-M28)
+
+- The analytic gradients ∂L/∂z = (σ(ℓ)−y)e^(−ρ_g)w and ∂L/∂ρ_g = −(σ(ℓ)−y)ℓ are verified by autograd.
+- ρ_NT is the largest private log-temperature in all 3 seeds. But the spread of ρ_g is ≤ 0.09, so the gains e^(−ρ_g) differ by ≤ ~10%.
+  Changing the deployment temperature alters ECE by ≤ 1.2 points. **ρ_g acts as a near-uniform training-time gradient gain, not as a
+  deploy-time calibration device.**
+- Geometry on FF++ val: in frozen CLIP the NT forgery direction is nearly orthogonal to DF/FS (cos −0.03 / −0.09). After LN tuning,
+  the shared train direction has cos 0.96–0.97 with NT. The Arch4C prototype direction aligns better with NT/FSh (exact w:
+  0.87–0.91 / 0.85–0.90) than the linear heads do (0.73–0.78). Caveat: w is a class-mean difference by construction.
+
+---
+
 ## 7. Metrics availability matrix
 
 | Metric | FF++ / DFD / UADFV (M18–M21) | Celeb-DF (M22b) |
@@ -133,6 +195,19 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 
 ## 9. Limitations of current evidence (before more cross-dataset work)
 
+> **Amendment 2026-12-11 (after M22c–M29).** Items 1 and 6 below are resolved: M22c gives the official Celeb-DF list and there are now
+> 8 external datasets (§6b). Current limitations, verified from notebook code and outputs:
+> - **a. Cross-dataset:** Arch4C is on par, not superior (§6b); it is significantly worse on Celeb-DF, FakeAVCeleb and OpenForensics.
+> - **b. Model selection touched test data:** the M15c/M16/M17 loss-selection gates used FF++ **test** NT and DFD.
+> - **c. NT is a seen generator:** the NT gain is in-domain; LOGO for Arch4C has not been run (M5 LOGO exists only for Arch1/λ=∞, seed 0).
+> - **d. M18 has no training logs in the notebook** (it shows "results exist — skip"); per-epoch history is in `last.pt`.
+> - **e. M25b bug:** the per-category / per-ethnicity FakeAVCeleb export failed (`ValueError: Index contains duplicate entries`), so those tables don't exist.
+> - **f. OpenForensics:** images where no face was found (1,724) are excluded (largest-face protocol).
+> - **g. DF-40:** possible source overlap with FF++ has not been checked.
+> - **h. Perturbations** are crop-level (JPEG / blur / downscale on 224 px crops), not FF++ c40; c40 and DFDC are not on CDAC.
+> - **i. Label-smoothing and PEFT (LoRA / adapter / VPT) baselines** have not been run.
+> - **j. M0 crop geometry:** in the M0 example video, reals are 1280×720 and fakes 656×480, and fakes reuse the original's boxes (`full frames=False`); not yet verified.
+
 1. **Celeb-DF:** ranking flips (λ=∞ ≥ Arch1 > Arch4C on AUC on full set); run **M22c** for paper-protocol numbers on the official test list.
 2. **FSh:** no clear Arch4C win vs Arch1.
 3. **UADFV:** saturated; small absolute gaps.
@@ -150,6 +225,12 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 - [x] M23a/M23b WildDeepfake test-only cross-dataset (notebooks ready; run on cluster).
 - [x] M24a/M24b PolyGlotFake full-set cross-dataset (notebooks ready; run on cluster).
 - [x] M25a/M25b FakeAVCeleb notebooks ready (`faces_fakeavceleb`, visual-only labels, full metrics + category/ethnicity).
-- [ ] Finish remaining external datasets under the same face-crop protocol.
+- [x] Finish remaining external datasets under the same face-crop protocol. *(M26b OpenForensics, M27b DF-40; 8 external datasets in total.)*
+- [x] Resolve the EMA vs exact prototype inconsistency. *(EXP-M29: exact head everywhere; EMA results kept as historical.)*
+- [x] Calibration / threshold-transfer analysis with CIs. *(EXP-M28, EXP-M28c.)*
+- [ ] Fix the M25b category/ethnicity export and re-run it on CPU from the existing (exact-head) predictions.
+- [ ] Label-smoothing baseline (feedback point 3) — needs training.
+- [ ] LOGO for Arch4C (feedback point 5) — needs training.
+- [ ] PEFT Pareto study (LoRA / adapter / VPT) — needs training.
 - [ ] Literature comparison table with verified citations and matched protocols.
 - [ ] Confirm local sync of `runs/m22b/` and `celebdf_*.csv` into the working tree for archival.

@@ -20,7 +20,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
-| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Answered negatively (EXP-M28 R4, R9)**: all pre-registered criteria fail; calibration reported as analysis only. Open: video-level / Platt post-hoc baseline (CPU); label smoothing not run | EXP-M28 |
+| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. Open: label-smoothing baseline (needs training) | EXP-M28, EXP-M28c |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
 | 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C and PEFT Pareto need training → pending | EXP-M28 (CIs); later experiments |
 
@@ -331,7 +331,7 @@ Of the 8 external datasets, Arch4C exact is significantly better on 1, tied on 4
 | Notebook | `M28c.ipynb` (CPU only) |
 | Date prepared | 2026-12-11 |
 | Inputs | `runs/m28a/` (FF++ val/test, perturbations, DFD, UADFV), `runs/m29/` (Arch4C exact + EMA on the 6 other externals), `runs/m22b`–`m27b`, `runs/m22c` (Arch1, λ=∞) |
-| Execution status | **Prepared, not executed** |
+| Execution status | **Executed** on CDAC (CPU; numpy 2.2.6, pandas 2.3.3); 19/19 code cells, 0 errors |
 
 ### Why
 EXP-M28 measured calibration with the EMA head on 6 of the 8 external datasets. Since EXP-M29, the reported Arch4C head
@@ -354,7 +354,75 @@ noted that TS was fitted on frames but evaluated on video means, which handicaps
   headline claim, because they were defined after EXP-M28 had been seen.
 
 ### Results
-_Pending execution on CDAC._
+All numbers below are copied from the executed `M28c.ipynb`. Format: mean ± std over seeds; metrics ×100 except NLL.
+"Arch4C" = exact head; "Arch4C-EMA" is the reference row and reproduces M28b exactly.
+
+**R1. Frame-level temperatures on FF++ val.** Arch4C exact: T = 0.96 / 0.85 / 0.88. Arch1: 1.51–1.79. λ=∞: 1.24–1.35.
+Video-level ECE on FF++ val, raw: exact 6.3 / 7.9 / 7.0, EMA 10.7 / 15.3 / 13.8, Arch1 11.8 / 17.0 / 16.5, λ=∞ 8.9 / 12.2 / 13.3.
+
+**R2. In-domain, FF++ test (all 6 categories).**
+
+| | AUC | ECE | Brier | bal-acc@0.5 |
+|---|---|---|---|---|
+| Arch4C | 95.88±0.19 | **10.30±1.54** | **7.82±0.67** | **90.76±1.28** |
+| Arch1 | 95.27±0.22 | 20.05±3.78 | 13.56±2.72 | 87.69±1.76 |
+| λ=∞ | 95.19±0.45 | 17.10±2.64 | 11.50±1.63 | 87.76±0.60 |
+
+Paired bootstrap ECE: Arch4C − Arch1 = −9.75 [−10.53, −8.09]; Arch4C − λ=∞ = −6.80 [−7.50, −5.18].
+
+**R3. Mean of the 8 external datasets.**
+
+| | AUC | ECE | ACE | Brier | NLL | bal-acc@0.5 | bal-acc@val | TPR@val | TNR@val |
+|---|---|---|---|---|---|---|---|---|---|
+| Arch4C raw | 91.76±0.25 | **14.42±0.33** | **14.28±0.39** | **11.68±0.38** | **0.37±0.01** | **84.88±0.56** | 83.88±0.05 | 73.54 | 94.22 |
+| Arch1 raw | 92.17±0.21 | 16.64±2.36 | 16.36±2.40 | 13.50±1.59 | 0.43±0.05 | 84.26±0.26 | 83.81±1.42 | 85.21 | 82.42 |
+| λ=∞ raw | 91.78±0.82 | 14.80±0.81 | 14.52±0.63 | 12.31±0.59 | 0.39±0.02 | 83.70±1.50 | 83.43±2.46 | 83.69 | 83.18 |
+| Arch4C-EMA raw | 91.67±0.31 | 18.28±1.63 | 18.30±1.67 | 13.63±1.06 | 0.43±0.03 | 84.37±0.54 | 84.68±0.94 | 76.38 | 92.99 |
+
+Raw ECE per dataset, Arch4C / Arch1 / λ=∞: DFD 13.0 / 16.1 / 10.7; UADFV 20.4 / 11.1 / 13.2; Celeb-DF-518 9.6 / 10.9 / 10.2;
+WildDeepfake 18.6 / 12.4 / 15.9; PolyGlotFake 24.8 / 41.6 / 36.4; FakeAVCeleb 18.1 / 22.5 / 19.5; OpenForensics 3.9 / 10.5 / 9.0;
+DF-40 7.0 / 8.1 / 3.6.
+
+**R4. Paired bootstrap of ECE on the 8 external datasets (B = 1000).**
+- Arch4C − Arch1: lower on DFD (−3.06), FakeAVCeleb (−4.40), OpenForensics (−6.59) and PolyGlotFake (−16.82); higher on
+  UADFV (+9.29) and WildDeepfake (+6.19); n.s. on Celeb-DF-518 and DF-40.
+- Arch4C − λ=∞: lower on FakeAVCeleb (−1.47), OpenForensics (−5.06) and PolyGlotFake (−11.57); higher on DF-40 (+3.45), DFD (+2.27),
+  UADFV (+7.19) and WildDeepfake (+2.73); n.s. on Celeb-DF-518.
+- bal-acc@val, Arch4C − Arch1: significantly lower on FakeAVCeleb (−3.00), OpenForensics (−4.03) and PolyGlotFake (−0.73); none higher.
+
+**R5. Pre-registered criteria (EXP-M28 definitions, unchanged).** C1a **PASS**, C1b **PASS**, C1c **PASS**,
+C1d **FAIL** (4 of 8; ≥ 5 required), C2 **FAIL** (0 of 8). **Decision under the pre-registered rule: calibration is not a
+headline contribution**, and no threshold-transfer superiority is claimed.
+
+**R6. Perturbations (FF++ test, crop-level, raw ECE).** Arch4C / Arch1 / λ=∞: clean 10.3 / 20.1 / 17.1; jpeg90 9.8 / 20.2 / 17.0;
+jpeg70 11.8 / 18.1 / 16.2; jpeg50 13.6 / 18.4 / 16.8; jpeg30 16.8 / 20.3 / 25.1; blur1.5 12.2 / 28.5 / 24.4; down0.5 12.1 / 27.6 / 24.7.
+Arch4C AUC is ≥ both baselines in every condition (e.g. jpeg30 91.29 vs 90.40 / 90.66). No CIs were computed.
+
+**R7. Video-level post-hoc sensitivity (mean of 8 external datasets).**
+
+| ECE / Brier / bal-acc@0.5 | raw | frame TS | video TS | Platt |
+|---|---|---|---|---|
+| Arch4C | 14.42 / 11.68 / 84.88 | 13.89 / 11.53 / 84.89 | **11.85 / 11.17** / 84.88 | 12.33 / 11.44 / 81.21 |
+| Arch1 | 16.64 / 13.50 / 84.26 | 19.24 / 13.85 / 84.29 | 17.51 / 13.46 / 84.26 | 16.83 / 14.58 / 71.11 |
+| λ=∞ | 14.80 / 12.31 / 83.70 | 16.14 / 12.60 / 83.66 | 14.71 / 12.28 / 83.70 | 15.95 / 13.89 / 72.13 |
+
+- Raw Arch4C (14.42 / 11.68) is better than every post-hoc-calibrated baseline on mean ECE and Brier. The best is λ=∞ with
+  video TS (14.71 / 12.28).
+- Platt fits intercepts c = 1.15–2.50 for the baselines, which learn the 80% FF++ val fake prevalence, and this lowers external
+  bal-acc@0.5 to 71–72. Arch4C's fitted intercept is smaller (c = 0.36–0.82). Platt is therefore not a sensible baseline on these sets.
 
 ### Conclusions
-_Pending._
+1. **With the reported (exact) head, the calibration picture reverses from EXP-M28.** Arch4C has the lowest mean external ECE,
+   ACE, Brier and NLL, with the smallest seed variance (ECE std 0.33 vs 2.36 / 0.81). It stays ahead of every post-hoc
+   calibrated baseline. In-domain, its ECE is half that of the baselines (10.3 vs 20.1 / 17.1, CI excludes 0) and stays lowest
+   under all 6 perturbations. The EXP-M28 negative result came from the EMA head, which the paper no longer reports.
+2. **The pre-registered headline rule still fails by one dataset (C1d: 4 of 8).** Arch4C is worse calibrated than both baselines on
+   UADFV and WildDeepfake, which are the two smallest sets (98 and 174 videos). Under the rule written before EXP-M28, calibration
+   stays an analysis result, not a headline contribution. It can be reported as a qualified empirical finding: "lowest mean
+   external ECE/Brier/NLL and best in-domain calibration without post-hoc fitting; significant per-dataset advantage on 4 of 8 vs Arch1".
+3. **Order-of-events disclosure for the paper.** The choice of exact prototypes (EXP-M29) was fixed on protocol grounds before any
+   external calibration with exact prototypes was computed. The in-domain FF++ val ECE advantage of exact prototypes (EXP-M28 R2)
+   was already known at that time.
+4. Arch4C still does not transfer its FF++-val threshold better (C2 0 of 8). Its operating point stays high-specificity
+   (TNR 94.2, TPR 73.5).
+5. Feedback point 3 also asked for a comparison with label smoothing. That baseline needs training and has not been run.

@@ -21,4 +21,6 @@ End-to-end technical record of the locked **Arch4C + `PSC_BGTC`** recipe.
 | `ARCH4C_EXPERIMENTAL_STATUS.md` | Verified metrics + gaps |
 | `ARCH4C_EXPERIMENT_LOG.md` | Post-lock experiment records (EXP-M28 onward) + supervisor feedback tracker |
 
+**Status 2026-12-11:** Markdown files carry dated amendments for EXP-M28 → EXP-M29 (exact-prototype head, 8 external datasets, calibration). The `.tex` sources carry the same amendment (box at the start; the technical report also has a new post-lock section) and the PDFs were regenerated on 2026-12-11.
+
 **Truth order:** `M18.ipynb` / `runs/paper_tables/` ≻ Markdown ≻ narrative. No training or architecture changes were made for this documentation pack.

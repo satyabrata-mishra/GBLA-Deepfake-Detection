@@ -1,5 +1,15 @@
 # Arch4C — Genuine Research Novelties (Journal Integrity Memo)
 
+> **Amendment 2026-12-11 (EXP-M28 → EXP-M29; see `arch4c documentation/ARCH4C_EXPERIMENT_LOG.md`).** Evidence gathered after this document:
+> - Score-space private latent: ρ_g ends near-uniform (spread ≤ 0.09; ρ_NT largest in all seeds), and the deployment temperature has a negligible effect.
+>   Describe (m_g, ρ_g) as training-time gain/margin scalars, not as per-generator calibration.
+> - PSC: it is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Keep it as an empirical term;
+>   its ablation gain is within ~1 std.
+> - BGTC: the NT ablation gain stands (86.65 → 89.20), but "calibration through ρ_g" is not supported as the mechanism.
+>   With exact prototypes, Arch4C has the best in-domain calibration and the lowest mean external ECE/Brier/NLL, but the
+>   pre-registered headline rule failed (4 of 8 external datasets).
+> - Cross-dataset (8 external datasets, exact head): Arch4C 91.76 vs Arch1 92.17 vs λ=∞ 91.78, i.e. on par, not superior.
+
 **Purpose.** Identify only contributions that can be scientifically and defensibly claimed for a journal submission.  
 **Rule.** Implemented ≠ novel. Experimentally observed ≠ universally proven. Renamed prior art ≠ originality.  
 **Implementation truth.** `M18.ipynb` (`Arch4CState`, `head_logit`, `arch4c_loss_locked`, `train_step`, `predict_probs`), `runs/paper_tables/locked_recipe.json`, `ARCH4C_MATHEMATICAL_FORMULATION.md`.  

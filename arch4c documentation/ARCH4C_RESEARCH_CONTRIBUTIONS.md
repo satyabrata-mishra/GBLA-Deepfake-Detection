@@ -4,6 +4,17 @@
 
 Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_tables/aims_checklist.json`.
 
+> **Amendment 2026-12-11 — claim status after EXP-M28 → EXP-M29** (see `ARCH4C_EXPERIMENT_LOG.md`):
+>
+> | Claim | Status |
+> |---|---|
+> | In-domain hard-generator gain (FF++ NT 89.42±0.19 vs 86.45 / 87.51) | Supported (in-domain; NT is a seen generator; selection gates used FF++ test) |
+> | Cross-dataset superiority | **Not supported.** On par over 8 external datasets (91.76 vs 92.17 / 91.78); significantly worse on Celeb-DF, FakeAVCeleb, OpenForensics |
+> | Calibration | Qualified finding: best in-domain ECE and lowest mean external ECE/Brier/NLL; pre-registered headline rule failed (4 of 8) |
+> | ρ_g as a per-generator calibration mechanism | **Not supported.** ρ_g is near-uniform (spread ≤ 0.09); deployment temperature has a negligible effect; describe it as a training-time gradient gain |
+> | PSC derived from first principles | **Not supported.** Keep it as an empirical term and disclose the weak ablation (decision 2026-12-10) |
+> | Geometry: LN tuning aligns generator directions; prototype direction closer to NT/FSh | Supported descriptively (EXP-M28 R8; caveat: w is a mean difference by construction) |
+
 ---
 
 ## 1. Four project aims (as coded)
@@ -85,8 +96,8 @@ For each **Medium** item:
 2. **Ablations already partially available:** `loss_ablation.csv` (L0 / PSC / BGTC / PSC_BGTC). Keep citing mean±std, not single seeds.
 3. **Baselines already available:** Arch1 GBLA λ=0.01, full LN λ=∞, A0 SB-LN (`main_comparison.csv`).
 4. **Still needed for strong claims:**
-   - Official Celeb-DF **test-list** protocol (current M22b uses full 6533-video set).
-   - Arch4C seed parity on every external set when comparing to 3-seed baselines.
+   - Official Celeb-DF **test-list** protocol (current M22b uses full 6533-video set). *(Done: M22c; exact head in M29.)*
+   - Arch4C seed parity on every external set when comparing to 3-seed baselines. *(Done: n = 3 on all 8 external datasets.)*
    - Explicit “prototype head only” vs “+private” vs “+PSC/BGTC” narrative tied to M19.
    - Comparison to published SOTA numbers **only under matched protocols**.
 
@@ -101,7 +112,7 @@ For each **Medium** item:
 | PSC helps | L0 vs L0+PSC (exists in M19) | Arch4C | NT/DFD vs L0 |
 | BGTC helps | L0 vs L0+BGTC (exists) | Arch4C | calibration-sensitive metrics + NT |
 | Joint lock | vs singles (exists) | — | Beats both singles on (NT, DFD) — **already used as lock rule** |
-| Generalization | Official CDF test list; ≥5 external sets | Locked recipe | Mean±std vs Arch1/λ=∞ |
+| Generalization | Official CDF test list; ≥5 external sets | Locked recipe | Mean±std vs Arch1/λ=∞ — *done (M29): on par, not better* |
 
 ---
 

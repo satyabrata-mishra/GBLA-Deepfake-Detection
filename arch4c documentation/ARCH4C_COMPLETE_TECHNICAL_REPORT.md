@@ -5,6 +5,18 @@
 **Companion files:** `ARCH4C_MATHEMATICAL_FORMULATION.md`, `ARCH4C_ARCHITECTURE_DIAGRAM.md`, `ARCH4C_RESEARCH_CONTRIBUTIONS.md`, `ARCH4C_JOURNAL_METHODOLOGY.md`, `ARCH4C_EXPERIMENTAL_STATUS.md`.  
 **Scope freeze:** No new architecture, loss terms, or training runs were performed for this documentation task.
 
+> **Amendment 2026-12-11 (post-lock evaluation, EXP-M28 → EXP-M29; no training, architecture unchanged).**
+> 1. **Reported head:** every Arch4C number now uses the exact training-set prototypes. External datasets were re-scored in M29;
+>    M22b–M27b had used the EMA prototypes saved in `last.pt`. FF++/DFD/UADFV (M18) were already exact and are unchanged.
+> 2. **Cross-dataset (8 external datasets):** Arch4C 91.76±0.25 vs Arch1 92.17±0.21 vs λ=∞ 91.78±0.82, i.e. on par, not superior.
+> 3. **Calibration:** Arch4C (exact) has the best in-domain calibration (FF++ test ECE 10.3 vs 20.1 / 17.1) and the lowest mean
+>    external ECE/Brier/NLL. The pre-registered headline rule failed (4 of 8 datasets), so calibration is reported as qualified analysis.
+> 4. **Mechanism:** ρ_g is near-uniform (spread ≤ 0.09) and has a negligible effect at deployment. The geometry analysis (LN tuning
+>    aligns the NT direction) is the stronger mechanistic result.
+>
+> Sections 9 and 12 carry inline notes where statements are superseded. Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6b–§6d;
+> records: `ARCH4C_EXPERIMENT_LOG.md`.
+
 ---
 
 ## 0. Repository investigation summary
@@ -364,6 +376,10 @@ See `ARCH4C_EXPERIMENTAL_STATUS.md` for full tables.
 
 **Celeb-DF (M22b, full set):** Arch4C trails λ=∞/Arch1 on AUC with n=2 seeds; high precision / lower recall@0.5 — calibration story. **Not** yet a locked paper number without seed0 + protocol note.
 
+> *Superseded 2026-12-11:* seed 0 was restored (n = 3) and the official 518-video list was evaluated (M22c). With the exact head (M29),
+> Arch4C reaches Celeb-DF-518 90.58±1.42 vs Arch1 92.34±0.60 vs λ=∞ 92.62±0.78, which is significantly lower. Results for all 8 external
+> datasets are in `ARCH4C_EXPERIMENTAL_STATUS.md` §6b.
+
 **Unavailable locally unless synced:** raw `runs/m18/*/history`, cluster-only `celebdf_*.csv` copies.
 
 ---
@@ -418,11 +434,14 @@ Do **not** claim ablations completed unless rows exist in artifacts.
 - Private latent is extremely low-dimensional (scalars); may under-express hard generators.  
 - Prototype EMA can lag under distribution shift; final exact refresh mitigates but is train-set based.  
 - Shared deploy \(\rho\) via EMA may miscalibrate on external sets (visible in Celeb-DF Acc@0.5 vs bal-acc pattern).
+  *Amendment 2026-12-11:* M28b/M28c show that the deployment temperature has a negligible effect (≤ 1.2 ECE points across all ρ_g
+  choices). The large miscalibration seen with `last.pt` came from the EMA prototypes; with exact prototypes Arch4C is the best
+  calibrated model on average (§6c of the status report).
 
 **Data / generalization**
 
 - Heavy reliance on FF++ face-crop artifacts; JPEG aug helps but does not guarantee cross-dataset invariance.  
-- Celeb-DF full-set eval ≠ community test-list protocol.  
+- Celeb-DF full-set eval ≠ community test-list protocol.  *(Resolved: M22c official 518-video list; M29 exact head.)*  
 - FSh gains not robustly better than Arch1.
 
 **Optimization**

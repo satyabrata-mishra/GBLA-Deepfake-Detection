@@ -141,6 +141,23 @@ Arch1 GBLA \(\lambda{=}0.01\) & \(96.07{\pm}0.46\) & \(86.45{\pm}1.24\) & \(92.0
 (3)~CGSS/ARSD from M16 are \textbf{not} in the locked recipe.
 (4)~Celeb-DF M22b used the full 6{,}533-video set (not the official test list); Arch4C seed0 was missing at that eval (\(n=2\)).
 
+\medskip
+\noindent\fcolorbox{part}{nov}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-11 (post-lock evaluation EXP-M28--M29; no training; architecture unchanged).}
+\begin{enumerate}[leftmargin=5mm]
+\item \textbf{Reported head.} All Arch4C numbers now use the \emph{exact} training-set prototypes. M18 reported FF++/DFD/UADFV
+with exact prototypes, but \texttt{last.pt} keeps the EMA prototypes, so M22b--M27b had scored external datasets with the EMA head.
+M29 re-scored all 8 external datasets (EMA reproduction exact to \(5\times10^{-6}\) AUC).
+\item \textbf{Cross-dataset (8 external datasets).} Arch4C \(91.76{\pm}0.25\) vs Arch1 \(92.17{\pm}0.21\) vs \(\lambda{=}\infty\) \(91.78{\pm}0.82\):
+\emph{on par, not superior} (Section~\ref{sec:postlock}).
+\item \textbf{Calibration.} Arch4C has the best in-domain calibration (FF++ test ECE \(10.3\) vs \(20.1/17.1\)) and the lowest mean
+external ECE/Brier/NLL. The pre-registered headline rule failed (4 of 8 datasets), so calibration is reported as qualified analysis.
+\item \textbf{Mechanism.} \(\rho_g\) ends near-uniform (spread \(\le 0.09\)) with negligible deploy-time effect, so it is a training-time
+gradient gain, not per-generator calibration.
+\end{enumerate}
+Integrity note (4) below is superseded: Celeb-DF now has \(n=3\) and the official 518-video list (M22c). Records: \texttt{ARCH4C\_EXPERIMENT\_LOG.md}.
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage
@@ -598,7 +615,8 @@ Seed & Seen & DF & F2F & FS & NT & FSh & DFD \\
 \end{tabular}
 \end{table}
 
-\subsection{Celeb-DF-v2 (M22b notebook outputs)}
+\subsection{Celeb-DF-v2 (M22b notebook outputs) --- historical}
+\textit{Historical record (EMA head, \(n=2\)); superseded by Section~\ref{sec:postlock}.}
 Full-set protocol; Arch4C \(n=2\) (seed0 checkpoint missing at eval).
 \begin{table}[H]\centering\small
 \caption{Celeb-DF video-level mean\(\pm\)std (M22b).}\label{tab:cdf}
@@ -614,6 +632,60 @@ Arch4C & 2 & \(92.84{\pm}0.49\) & \(98.77{\pm}0.09\) & \(14.86{\pm}0.15\) & \(80
 \end{table}
 Arch4C shows high precision / lower recall at 0.5 on a fake-skewed set---prefer AUC/EER for comparison.
 Do \textbf{not} equate these numbers with GenD \(\approx 89.4\) without matching the official test list.
+
+% =====================================================================
+\section{Post-lock Evaluation (EXP-M28--M29, amendment 2026-12-11)}\label{sec:postlock}
+% =====================================================================
+No training and no weight changes. Arch4C = locked M18 checkpoints with exact prototypes; Arch1/\(\lambda{=}\infty\) = M20 checkpoints.
+Unit: video (OpenForensics: image; DF-40: sample); mean\(\pm\)std over 3 seeds.
+
+\begin{table}[H]\centering\small
+\caption{External datasets, video AUC (M29; DFD/UADFV from M28a). EMA column = historical M22b--M27b head.}\label{tab:ext}
+\begin{tabular}{lrcccc}
+\toprule
+Dataset & units & Arch4C (exact) & Arch1 & \(\lambda{=}\infty\) & Arch4C EMA \\
+\midrule
+DFD & 3{,}431 & \(96.65{\pm}0.10\) & \(96.48{\pm}0.20\) & \(96.36{\pm}0.32\) & \(96.46{\pm}0.08\) \\
+UADFV & 98 & \(99.26{\pm}0.33\) & \(99.54{\pm}0.18\) & \(99.43{\pm}0.05\) & \(99.60{\pm}0.19\) \\
+Celeb-DF (official 518) & 518 & \(90.58{\pm}1.42\) & \(92.34{\pm}0.60\) & \(92.62{\pm}0.78\) & \(91.26{\pm}1.35\) \\
+WildDeepfake (test) & 174 & \(93.62{\pm}0.80\) & \(93.89{\pm}0.70\) & \(92.90{\pm}1.52\) & \(93.34{\pm}1.14\) \\
+PolyGlotFake & 14{,}367 & \(90.15{\pm}0.43\) & \(88.02{\pm}1.23\) & \(87.74{\pm}1.77\) & \(89.40{\pm}0.57\) \\
+FakeAVCeleb & 21{,}560 & \(95.30{\pm}0.34\) & \(96.05{\pm}0.05\) & \(95.97{\pm}0.25\) & \(95.84{\pm}0.03\) \\
+OpenForensics (image) & 48{,}609 & \(76.16{\pm}1.53\) & \(78.96{\pm}1.48\) & \(76.84{\pm}1.71\) & \(75.38{\pm}1.63\) \\
+DF-40 (9 generators) & 7{,}963 & \(92.33{\pm}0.40\) & \(92.11{\pm}0.32\) & \(92.34{\pm}0.92\) & \(92.09{\pm}0.52\) \\
+\midrule
+\textbf{Mean of 8} & & \(\mathbf{91.76{\pm}0.25}\) & \(\mathbf{92.17{\pm}0.21}\) & \(91.78{\pm}0.82\) & \(91.67{\pm}0.31\) \\
+Celeb-DF full (suppl.) & 6{,}533 & \(92.82{\pm}0.93\) & \(93.94{\pm}0.63\) & \(94.27{\pm}0.58\) & \(93.27{\pm}0.82\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Paired bootstrap (\(B=1000\)), Arch4C\(-\)baseline AUC: better on PolyGlotFake (\(+2.13\) vs Arch1, \(+2.41\) vs \(\lambda{=}\infty\));
+worse on Celeb-DF-518 (\(-1.76/-2.05\)), FakeAVCeleb (\(-0.75/-0.67\)) and OpenForensics (\(-2.80/-0.68\)); not significant on the other four.
+
+\begin{table}[H]\centering\small
+\caption{Calibration (M28c; video-level, ECE with 15 bins, \(\times100\) except NLL).}\label{tab:cal}
+\begin{tabular}{lccccc}
+\toprule
+ & FF++ test ECE & FF++ test Brier & 8-ext.\ ECE & 8-ext.\ Brier & 8-ext.\ NLL \\
+\midrule
+Arch4C (exact) & \(\mathbf{10.30{\pm}1.54}\) & \(\mathbf{7.82{\pm}0.67}\) & \(\mathbf{14.42{\pm}0.33}\) & \(\mathbf{11.68{\pm}0.38}\) & \(\mathbf{0.37{\pm}0.01}\) \\
+Arch1 & \(20.05{\pm}3.78\) & \(13.56{\pm}2.72\) & \(16.64{\pm}2.36\) & \(13.50{\pm}1.59\) & \(0.43{\pm}0.05\) \\
+\(\lambda{=}\infty\) & \(17.10{\pm}2.64\) & \(11.50{\pm}1.63\) & \(14.80{\pm}0.81\) & \(12.31{\pm}0.59\) & \(0.39{\pm}0.02\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item Raw Arch4C beats every post-hoc-calibrated baseline on mean external ECE/Brier (best baseline: \(\lambda{=}\infty\) with video TS, \(14.71/12.28\)).
+\item Per-dataset ECE vs Arch1: lower on 4 of 8 (DFD, FakeAVCeleb, OpenForensics, PolyGlotFake), higher on UADFV and WildDeepfake.
+The pre-registered headline rule required 5 of 8 and \Fail{}, so calibration is a qualified analysis result.
+\item With the EMA head the calibration result had been negative (mean external ECE \(18.28\)).
+\item \textbf{Mechanism:} \(\partial\mathcal{L}/\partial\rho_g=-(\sigma(\ell)-y)\ell\) is verified by autograd; \(\rho_{\mathrm{NT}}\) is the largest in all seeds, but the
+spread is \(\le0.09\) and changing the deploy temperature moves ECE by \(\le1.2\).
+\item \textbf{Geometry (FF++ val):} in frozen CLIP the NT forgery direction is nearly orthogonal to DF/FS (cos \(-0.03/-0.09\)); after LN tuning the shared
+direction has cos \(0.96\)--\(0.97\) with NT; the exact prototype direction aligns with NT/FSh at \(0.87\)--\(0.91/0.85\)--\(0.90\) vs \(0.73\)--\(0.78\) for linear heads
+(caveat: \(w\) is a mean difference by construction).
+\end{itemize}
 
 % =====================================================================
 \section{Research Contributions and Novelty}\label{sec:novelty}
@@ -662,6 +734,10 @@ export AP/EER/F1 on FF++/DFD for parity with M22b.
 \item Fixed 10-epoch budget; custom Adam without weight decay sensitivity unreported.
 \item Seed0 reuse from M17 must be disclosed.
 \item Related-work / citation pack incomplete in-repo (\Unv{} external SOTA under matched protocols).
+\item \textit{Amendment 2026-12-11:} cross-dataset AUC is on par, not superior (Table~\ref{tab:ext}); the M15c/M16/M17 loss-selection gates used
+FF++ \emph{test} NT and DFD; NT is a seen generator and LOGO for Arch4C has not been run; perturbation tests are crop-level, not c40;
+label-smoothing and PEFT (LoRA/adapter/VPT) baselines have not been run. The EMA-\(\rho\) item above is superseded: the deployment temperature has
+negligible effect, and the earlier miscalibration came from the EMA prototypes.
 \end{itemize}
 
 % =====================================================================
@@ -689,6 +765,11 @@ latent linked to a locked multi-term loss; empirical NT gains with tight varianc
 \textbf{Before further cross-dataset claims:} restore Arch4C seed0 for Celeb-DF; prefer official
 test-list protocol; complete remaining external datasets; finish literature diligence for PSC/BGTC;
 export full metric suites on FF++/DFD.
+
+\textbf{Amendment 2026-12-11.} Seed 0, the official Celeb-DF list and 8 external datasets are now done (Section~\ref{sec:postlock}).
+The defensible claims are: the in-domain NT gain with tight variance at \(P=102{,}402\); the best in-domain calibration and
+lowest mean external calibration error (qualified); and the geometry analysis. Cross-dataset superiority is \emph{not} claimed.
+Open items: label-smoothing baseline, LOGO for Arch4C, PEFT Pareto comparison.
 
 % =====================================================================
 \section*{Appendix A --- Symbol Table}

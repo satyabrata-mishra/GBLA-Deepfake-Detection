@@ -5,6 +5,17 @@
 - **Literature phase (studied; mostly not adopted):** Mapping Networks (Sen & Mukherjee) — inspired failed M2 latent; Breaking Manifold Continuity / VQ detection (Wang et al.); CA-SOADD (Zhao et al.) — leave-one-generator-out idea; Tian et al. unsupervised multimodal (visual-only path not taken).
 - **Our early method after the baseline:** Arch1 GBLA — generator-private LN offsets \(\delta_g\) on top of LNCLIP-DF (later replaced by Arch4C score-space privacy).
 
+
+> **Amendment 2026-12-11 (EXP-M28 → EXP-M29; see `arch4c documentation/ARCH4C_EXPERIMENT_LOG.md`).** Evidence gathered after this brief:
+> - Item 1: ρ_g ends near-uniform (spread ≤ 0.09; ρ_NT largest in all seeds), and the deployment temperature has a negligible effect.
+>   Describe (m_g, ρ_g) as training-time gain/margin scalars, not as per-generator calibration.
+> - Item 2 (PSC): it is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Keep it as an empirical term;
+>   its ablation gain is within ~1 std.
+> - Item 3 (BGTC): the NT ablation gain stands (86.65 → 89.20), but "calibration through ρ_g" is not supported as the mechanism.
+>   With exact prototypes, Arch4C has the best in-domain calibration and the lowest mean external ECE/Brier/NLL, but the
+>   pre-registered headline rule failed (4 of 8 external datasets).
+> - Cross-dataset (8 external datasets, exact head): Arch4C 91.76 vs Arch1 92.17 vs λ=∞ 91.78, i.e. on par, not superior.
+
 ---
 
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  
