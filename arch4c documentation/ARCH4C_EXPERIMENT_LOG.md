@@ -436,7 +436,7 @@ Arch4C AUC is ≥ both baselines in every condition (e.g. jpeg30 91.29 vs 90.40 
 | Experiment ID | EXP-M30 (training of a **baseline** only; Arch4C unchanged) |
 | Notebooks | `M30a.ipynb` (GPU: train + FF++ val/test, DFD, UADFV predictions), `M30b.ipynb` (GPU: 6 other external datasets), `M30c.ipynb` (CPU: calibration analysis, M28c protocol) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | **Not executed** |
+| Execution status | M30a **executed** (CDAC, 2026-12-12; 6/6 runs, 0 errors); M30b **executed** (0 errors, 233 min); M30c built, **not executed** |
 
 ### Objective
 Answer feedback point 3 ("compare against label smoothing"): is Arch4C's calibration advantage more than what a standard
@@ -459,8 +459,41 @@ label-smoothing regulariser gives the same backbone?
 Per-dataset results and AUCs are reported whatever the outcome. If LS matches or beats Arch4C, the manuscript states that the
 calibration benefit is comparable to label smoothing.
 
-### Results
-_Pending execution._
+### Results (M30a, M30b — from the executed notebook outputs)
+
+**R1. Training and checks (M30a).** All 6 runs finished 10 epochs (≈ 8.0 min/epoch, 7 loader workers). Checks passed: torch
+`label_smoothing` = hand-written smoothed CE for ε ∈ {0, 0.1, 0.2}; ε = 0 reproduces the M20 loss; λ=∞ deltas stayed 0.
+
+**R2. FF++ test / DFD / UADFV video AUC (M30a, mean ± std, 3 seeds).**
+
+| Model | seen | NT | FSh | DFD | UADFV | mean P(fake) real / fake videos |
+|---|---|---|---|---|---|---|
+| λ=∞ + LS 0.1 | 95.94±0.29 | 85.92±0.99 | 90.28±2.36 | 96.16±0.18 | 99.46±0.15 | 21.06±3.93 / 73.06±4.43 |
+| λ=∞ + LS 0.2 | 96.01±0.25 | 86.25±1.14 | 90.00±1.65 | 96.08±0.12 | 99.29±0.11 | 26.60±2.55 / 71.02±2.52 |
+| λ=∞ (M20, no smoothing) | 96.31±0.14 | 87.51±0.37 | 90.73±1.77 | 96.36±0.32 | 99.43±0.05 | — |
+
+Label smoothing slightly lowers NT (−1.3 to −1.6) and does not change seen/FSh/DFD/UADFV beyond seed noise.
+
+**R3. Acceptance check (M30b).** Re-scoring UADFV with the M30b scorer reproduced M30a exactly (Δ AUC = 0, max |Δ frame prob| = 0) for all 6 checkpoints.
+
+**R4. External video AUC (M30b, mean ± std over seeds).**
+
+| Dataset | LS 0.1 | LS 0.2 | λ=∞ | Arch1 | Arch4C (exact) |
+|---|---|---|---|---|---|
+| DFD | 96.16±0.18 | 96.08±0.12 | 96.36±0.32 | 96.48±0.20 | 96.65±0.10 |
+| UADFV | 99.46±0.15 | 99.29±0.11 | 99.43±0.05 | 99.54±0.18 | 99.26±0.33 |
+| Celeb-DF (official 518) | 92.28±0.51 | 92.94±0.55 | 92.62±0.78 | 92.34±0.60 | 90.58±1.42 |
+| WildDeepfake | 93.19±0.34 | 93.07±0.87 | 92.90±1.52 | 93.89±0.70 | 93.62±0.80 |
+| PolyGlotFake | 87.22±2.84 | 86.95±1.57 | 87.74±1.77 | 88.02±1.23 | 90.15±0.43 |
+| FakeAVCeleb | 96.12±0.47 | 96.14±0.35 | 95.97±0.25 | 96.05±0.05 | 95.30±0.34 |
+| OpenForensics (image) | 77.38±0.48 | 76.75±1.54 | 76.84±1.71 | 78.96±1.48 | 76.16±1.53 |
+| DF-40 (9 gens) | 92.16±1.12 | 91.94±1.03 | 92.34±0.92 | 92.11±0.32 | 92.33±0.40 |
+| **Mean of 8** | 91.75±0.69 | 91.65±0.72 | 91.78±0.82 | 92.17±0.21 | 91.76±0.25 |
+| Celeb-DF full (suppl.) | 94.08±0.30 | 94.39±0.41 | 94.27±0.58 | 93.94±0.63 | 92.82±0.93 |
+
+Label smoothing leaves cross-dataset AUC unchanged (mean of 8 within 0.13 of λ=∞).
+
+**R5. Calibration and the pre-registered rule:** _pending M30c._
 
 ---
 
