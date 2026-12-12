@@ -20,9 +20,9 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
-| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. Open: label-smoothing baseline (needs training) | EXP-M28, EXP-M28c |
+| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. Label-smoothing baseline pre-registered as EXP-M30 | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
-| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C and PEFT Pareto need training → pending | EXP-M28 (CIs); later experiments |
+| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C pre-registered as EXP-M31; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
 
 ---
 
@@ -426,3 +426,70 @@ Arch4C AUC is ≥ both baselines in every condition (e.g. jpeg30 91.29 vs 90.40 
 4. Arch4C still does not transfer its FF++-val threshold better (C2 0 of 8). Its operating point stays high-specificity
    (TNR 94.2, TPR 73.5).
 5. Feedback point 3 also asked for a comparison with label smoothing. That baseline needs training and has not been run.
+
+---
+
+## EXP-M30 — Label-smoothing baseline (feedback point 3)
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M30 (training of a **baseline** only; Arch4C unchanged) |
+| Notebooks | `M30a.ipynb` (GPU: train + FF++ val/test, DFD, UADFV predictions), `M30b.ipynb` (GPU: 6 other external datasets), `M30c.ipynb` (CPU: calibration analysis, M28c protocol) |
+| Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
+| Execution status | **Not executed** |
+
+### Objective
+Answer feedback point 3 ("compare against label smoothing"): is Arch4C's calibration advantage more than what a standard
+label-smoothing regulariser gives the same backbone?
+
+### Design (fixed before execution)
+- Model: λ=∞ baseline (full LN + linear head, P = 104,450), M20 recipe and code unchanged (CE + 0.1·align + 0.5·uniform, custom
+  Adam, cosine LR 3e-4→1e-5 with 1 warm-up epoch, 10 epochs, batch 128, generator round-robin, same augmentation).
+  The only change: `F.cross_entropy(..., label_smoothing=ε)`.
+- ε ∈ {0.1, 0.2}; both reported. ε = 0.2 gives two-class targets 0.1 / 0.9, the BGTC targets of Arch4C; ε = 0.1 is the common default.
+- Seeds {0, 1, 2}, all trained fresh (6 runs). Output: `runs/m30a/ls{ε}/…`, predictions `runs/m30a/<ds>/preds_ls{ε}_s{k}.csv`
+  (same columns as M28a: prob and logit = l₁ − l₀).
+- Evaluation identical to EXP-M28c: video = mean frame P(fake); ECE 15 bins, Brier, NLL; frame TS and video TS/Platt fitted on
+  FF++ val (original + 4 training generators); paired unit bootstrap B = 1000; Arch4C = exact head.
+
+### Pre-registered decision rule
+"Arch4C is better calibrated than label smoothing" is claimed only if **all** hold, for **each** ε:
+1. raw Arch4C mean external ECE (8 datasets) **and** mean external Brier are lower than the LS model's, both raw and with video TS;
+2. the 95% bootstrap CI of ΔECE (Arch4C − LS) on FF++ test is entirely below 0.
+Per-dataset results and AUCs are reported whatever the outcome. If LS matches or beats Arch4C, the manuscript states that the
+calibration benefit is comparable to label smoothing.
+
+### Results
+_Pending execution._
+
+---
+
+## EXP-M31 — Leave-one-generator-out (LOGO) for Arch4C with seed-matched baselines (feedback point 5)
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M31 (locked Arch4C recipe re-trained on other generator folds; no architectural change) |
+| Notebooks | `M31a.ipynb` (GPU: Arch4C, 4 folds × 3 seeds), `M31b.ipynb` (GPU: λ=∞ and Arch1, 4 folds × seeds 1–2), `M31c.ipynb` (CPU: LOGO table, bootstrap, geometry) |
+| Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
+| Execution status | **Not executed** |
+
+### Objective
+Report generalisation to an unseen FF++ generator for all five folds, not only FaceShifter, with three seeds per model.
+
+### Design (fixed before execution)
+- Folds: hold out one of {DF, F2F, FS, NT}; train on the other three plus FaceShifter, as M5 did. The FaceShifter fold is the
+  standard setting already trained (Arch4C = M18, baselines = M20).
+- Arch4C: locked recipe `PSC_BGTC` (M18 code), seeds {0, 1, 2} → 12 runs. Each checkpoint additionally stores the **exact**
+  training-set prototypes, which are used for all reported numbers (EXP-M29 decision).
+- Baselines: λ=∞ and Arch1 (λ=0.01), M5 code, seeds {1, 2} → 16 runs; seed 0 is the existing M5 run.
+- Test: FF++ test, video AUC, held-out generator vs real test videos; also "seen" (other four).
+
+### Pre-registered decision rule
+- Primary metric: mean held-out video AUC over the 5 folds (3 seeds each).
+- "Arch4C generalises better under LOGO" only if its mean exceeds **both** baselines **and** the paired video-bootstrap 95% CI
+  (B = 1000, folds pooled, seeds averaged) excludes 0 for both comparisons.
+- The held-out-NT fold is reported separately (hardest fold, 64.4 for λ=∞ in M5; the Arch4C in-domain claim is about NT).
+- Disclosure: the Arch4C loss was selected with FF++ test NT (M15c–M17), so the NT fold is not fully independent of design choices.
+
+### Results
+_Pending execution._
