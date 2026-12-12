@@ -20,7 +20,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
-| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. Label-smoothing baseline pre-registered as EXP-M30 | EXP-M28, EXP-M28c, EXP-M30 |
+| 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
 | 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C pre-registered as EXP-M31; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
 
@@ -436,7 +436,7 @@ Arch4C AUC is ≥ both baselines in every condition (e.g. jpeg30 91.29 vs 90.40 
 | Experiment ID | EXP-M30 (training of a **baseline** only; Arch4C unchanged) |
 | Notebooks | `M30a.ipynb` (GPU: train + FF++ val/test, DFD, UADFV predictions), `M30b.ipynb` (GPU: 6 other external datasets), `M30c.ipynb` (CPU: calibration analysis, M28c protocol) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | M30a **executed** (CDAC, 2026-12-12; 6/6 runs, 0 errors); M30b **executed** (0 errors, 233 min); M30c built, **not executed** |
+| Execution status | M30a **executed** (CDAC, 2026-12-12; 6/6 runs, 0 errors); M30b **executed** (0 errors, 233 min); M30c **executed** (CPU, 0 errors) |
 
 ### Objective
 Answer feedback point 3 ("compare against label smoothing"): is Arch4C's calibration advantage more than what a standard
@@ -493,7 +493,44 @@ Label smoothing slightly lowers NT (−1.3 to −1.6) and does not change seen/F
 
 Label smoothing leaves cross-dataset AUC unchanged (mean of 8 within 0.13 of λ=∞).
 
-**R5. Calibration and the pre-registered rule:** _pending M30c._
+**R5. Reproduction (M30c).** The Arch4C / Arch1 / λ=∞ / EMA numbers equal M28c (44 values, max |diff| = 0); only the LS rows are new.
+
+**R6. Calibration, mean of the 8 external datasets (video level, ×100 except NLL; mean ± std over seeds).**
+
+| Model | ECE raw | Brier raw | NLL raw | ECE video-TS | Brier video-TS | FF++ test ECE raw | frame T (FF++ val) |
+|---|---|---|---|---|---|---|---|
+| **Arch4C (exact)** | **14.42±0.33** | **11.68±0.38** | **0.37±0.01** | 11.85±0.22 | 11.17±0.32 | **10.30±1.54** | 0.85–0.96 |
+| λ=∞ | 14.80±0.81 | 12.31±0.59 | 0.39±0.02 | 14.71±0.95 | 12.28±0.62 | 17.10±2.64 | 1.24–1.35 |
+| Arch1 | 16.64±2.36 | 13.50±1.59 | 0.43±0.05 | 17.51±2.88 | 13.46±1.53 | 20.05±3.78 | 1.51–1.79 |
+| λ=∞ + LS 0.1 | 16.60±1.22 | 12.74±0.98 | 0.41±0.02 | 14.63±1.85 | 12.33±1.13 | 18.97±4.34 | 0.89–1.05 |
+| λ=∞ + LS 0.2 | 19.01±0.46 | 13.30±0.58 | 0.43±0.01 | 14.20±0.92 | 12.12±0.68 | 19.99±2.55 | 0.69–0.74 |
+
+FF++ test ΔECE (Arch4C − LS), paired bootstrap: −8.67 [−9.46, −7.38] vs LS 0.1; −9.69 [−10.49, −8.40] vs LS 0.2.
+Per external dataset (bootstrap ECE): Arch4C significantly lower on 4/8 and higher on 3/8 vs LS 0.1; lower on 7/8, higher on 1/8 vs LS 0.2.
+Label smoothing **worsens** the raw external ECE of λ=∞ (14.80 → 16.60 / 19.01) and makes it under-confident on FF++ val (T < 1 for ε = 0.2),
+while also lowering NT AUC (R2).
+
+**R7. Pre-registered decision rule.**
+
+| Criterion | LS 0.1 | LS 0.2 |
+|---|---|---|
+| 1a Arch4C raw ECE and Brier < LS raw | PASS | PASS |
+| 1b Arch4C raw ECE and Brier < LS + video TS | PASS (14.42 < 14.63; 11.68 < 12.33) | **FAIL** (ECE 14.42 > 14.20; Brier 11.68 < 12.12) |
+| 2 FF++ test ΔECE CI < 0 | PASS | PASS |
+
+**Decision: claim NOT SUPPORTED** (it required every criterion for both ε). The failure is a 0.22-point ECE margin against LS 0.2
+after post-hoc video TS; Brier still favours Arch4C there.
+
+### Conclusions
+1. Arch4C's raw calibration is better than label smoothing at both ε on the pre-registered raw comparison and on FF++ test
+   (≈ 9 ECE points, CIs well below 0). Label smoothing does not reproduce the effect: it makes λ=∞'s external ECE worse, not better.
+2. The pre-registered headline claim fails narrowly: label smoothing ε = 0.2 **plus** video-level temperature scaling reaches a
+   slightly lower mean external ECE (14.20 vs 14.42), though not a lower Brier. Per the rule, the manuscript must state that Arch4C's
+   external calibration is **comparable** to label smoothing followed by post-hoc temperature scaling, and better than raw label smoothing.
+3. If Arch4C is also post-hoc calibrated (video TS), it stays the best-calibrated model (ECE 11.85, Brier 11.17); this is a
+   like-for-like comparison but was not part of the pre-registered rule, so it is reported as analysis.
+4. AUC: label smoothing changes nothing on the externals and costs 1.3–1.6 NT points; it is not an alternative to BGTC for the NT gain.
+5. Feedback point 3 is now answered completely (TS, Platt, label smoothing, threshold transfer, perturbation).
 
 ---
 
@@ -504,7 +541,7 @@ Label smoothing leaves cross-dataset AUC unchanged (mean of 8 within 0.13 of λ=
 | Experiment ID | EXP-M31 (locked Arch4C recipe re-trained on other generator folds; no architectural change) |
 | Notebooks | `M31a.ipynb` (GPU: Arch4C, 4 folds × 3 seeds), `M31b.ipynb` (GPU: λ=∞ and Arch1, 4 folds × seeds 1–2), `M31c.ipynb` (CPU: LOGO table, bootstrap, geometry) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | **Not executed** |
+| Execution status | M31a built 2026-12-12, **not executed**; M31b, M31c not yet built |
 
 ### Objective
 Report generalisation to an unseen FF++ generator for all five folds, not only FaceShifter, with three seeds per model.
@@ -516,6 +553,9 @@ Report generalisation to an unseen FF++ generator for all five folds, not only F
   training-set prototypes, which are used for all reported numbers (EXP-M29 decision).
 - Baselines: λ=∞ and Arch1 (λ=0.01), M5 code, seeds {1, 2} → 16 runs; seed 0 is the existing M5 run.
 - Test: FF++ test, video AUC, held-out generator vs real test videos; also "seen" (other four).
+- Implementation notes (M31a): the training frame holds real + all five generators; each fold's sampler uses its four blocks
+  (900 steps/epoch, as M18). Exact prototypes, FF++ test predictions of both heads and a geometry file are saved per run.
+  M5 saved no frame predictions, so M31b must also re-score the M5 seed-0 checkpoints for the bootstrap.
 
 ### Pre-registered decision rule
 - Primary metric: mean held-out video AUC over the 5 folds (3 seeds each).
