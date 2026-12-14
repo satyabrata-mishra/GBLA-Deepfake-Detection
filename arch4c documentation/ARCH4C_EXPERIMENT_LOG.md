@@ -22,7 +22,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
-| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C pre-registered as EXP-M31; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
+| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C (EXP-M31): M31a executed (5-fold held-out mean 87.29 ± 0.68), baselines M31b and bootstrap M31c pending; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
 
 ---
 
@@ -541,7 +541,7 @@ after post-hoc video TS; Brier still favours Arch4C there.
 | Experiment ID | EXP-M31 (locked Arch4C recipe re-trained on other generator folds; no architectural change) |
 | Notebooks | `M31a.ipynb` (GPU: Arch4C, 4 folds × 3 seeds), `M31b.ipynb` (GPU: λ=∞ and Arch1, 4 folds × seeds 1–2), `M31c.ipynb` (CPU: LOGO table, bootstrap, geometry) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | M31a built 2026-12-12, **not executed**; M31b, M31c not yet built |
+| Execution status | M31a **executed** (outputs analysed 2026-12-13); M31b built 2026-12-13, not executed; M31c not yet built |
 
 ### Objective
 Report generalisation to an unseen FF++ generator for all five folds, not only FaceShifter, with three seeds per model.
@@ -565,4 +565,36 @@ Report generalisation to an unseen FF++ generator for all five folds, not only F
 - Disclosure: the Arch4C loss was selected with FF++ test NT (M15c–M17), so the NT fold is not fully independent of design choices.
 
 ### Results
+
+#### M31a — Arch4C, 4 folds × 3 seeds (from the executed notebook outputs)
+Execution notes: the notebook was run across more than one kernel session. The NT-fold seed-0 run was finished in an earlier
+session ("all outputs exist — skip"), and FS-fold seed 0 resumed from epoch 6, so their earlier epoch logs are not in the
+committed outputs (they are in each run's `last.pt` / `results.json` on CDAC). Fold checks passed for all four folds (900
+steps/epoch, held-out generator in no block); the locked-loss smoke step passed. Some epochs took longer (up to 55.6 min,
+NT fold seed 2 epoch 9); training values show no break at those epochs, so this was most likely cluster load.
+
+FF++ test video AUC (%), exact head; the FSh fold is M18 (exact head, as reported):
+
+| held out | seed 0 | seed 1 | seed 2 | held-out mean ± std | seen mean ± std |
+|---|---|---|---|---|---|
+| NT | 62.58 | 60.22 | 61.08 | 61.29 ± 1.19 | 99.24 ± 0.11 |
+| FS | 98.44 | 98.47 | 97.97 | 98.29 ± 0.28 | 95.80 ± 0.62 |
+| DF | 99.29 | 99.32 | 99.00 | 99.20 ± 0.18 | 95.42 ± 0.16 |
+| F2F | 85.92 | 83.66 | 87.33 | 85.64 ± 1.85 | 94.53 ± 0.69 |
+| FSh (M18) | 92.59 | 90.89 | 92.53 | 92.00 ± 0.96 | 96.85 ± 0.11 |
+| **5-fold mean** | 87.76 | 86.51 | 87.58 | **87.29 ± 0.68** | 96.37 ± 0.26 |
+
+- EMA head (disclosure): the exact head's held-out AUC is 0.03–0.53 above the EMA head's on 10 of 12 runs and 0.02 below on DF seed 1. F2F seed 1 is the outlier: 83.66 exact against 82.11 EMA (+1.55).
+- For orientation only (not the pre-registered comparison), M5 seed 0 gives a 5-fold mean of **87.49 for λ=∞ and 88.04 for
+  Arch1**. Arch4C seed 0 gives 87.76. On the NT fold, Arch4C seed 0 scores 62.58, against 64.40 (λ=∞) and 62.29 (Arch1).
+  Seeds 1–2 of the baselines (M31b) and the paired bootstrap (M31c) are needed before the decision rule can be applied.
+- Unexpected result, not pre-registered: in the FS, DF and F2F folds, **seed 2** has a lower video accuracy at 0.5 than
+  seeds 0 and 1 on every seen generator except NT. For example, on the FS fold, Deepfakes scores 86.43% at seed 2 against 92.50% and
+  95.36% at seeds 0 and 1, with AUC 99.32. The AUC barely changes, so this is a shift of the decision threshold, not a loss
+  of ranking. It will be checked in M31c from the saved predictions (real-video false-positive rate at 0.5, b and ρ from
+  `geometry.pt`). Only AUC is in the decision rule.
+- The NT margin m_NT ends highest in every fold where NT is trained (0.067–0.087 at epoch 10, against ≤ 0.05 for the other generators).
+  This matches the standard-fold behaviour.
+
+#### M31b, M31c
 _Pending execution._
