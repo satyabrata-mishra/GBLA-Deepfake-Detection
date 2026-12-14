@@ -22,7 +22,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
-| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO for Arch4C (EXP-M31): M31a executed (5-fold held-out mean 87.29 ± 0.68), baselines M31b and bootstrap M31c pending; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
+| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO (EXP-M31): M31a + M31b executed. Held-out 5-fold mean: Arch4C 87.29 ± 0.68, λ=∞ 87.39 ± 0.29, Arch1 87.94 ± 0.14, so the pre-registered LOGO claim is not supported. Bootstrap (M31c) pending; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
 
 ---
 
@@ -541,7 +541,7 @@ after post-hoc video TS; Brier still favours Arch4C there.
 | Experiment ID | EXP-M31 (locked Arch4C recipe re-trained on other generator folds; no architectural change) |
 | Notebooks | `M31a.ipynb` (GPU: Arch4C, 4 folds × 3 seeds), `M31b.ipynb` (GPU: λ=∞ and Arch1, 4 folds × seeds 1–2), `M31c.ipynb` (CPU: LOGO table, bootstrap, geometry) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | M31a **executed** (outputs analysed 2026-12-13); M31b built 2026-12-13, not executed; M31c not yet built |
+| Execution status | M31a **executed** (analysed 2026-12-13); M31b **executed** (analysed 2026-12-14); M31c built 2026-12-14, not executed |
 
 ### Objective
 Report generalisation to an unseen FF++ generator for all five folds, not only FaceShifter, with three seeds per model.
@@ -596,5 +596,47 @@ FF++ test video AUC (%), exact head; the FSh fold is M18 (exact head, as reporte
 - The NT margin m_NT ends highest in every fold where NT is trained (0.067–0.087 at epoch 10, against ≤ 0.05 for the other generators).
   This matches the standard-fold behaviour.
 
-#### M31b, M31c
+#### M31b — baselines λ=∞ and Arch1, seeds 1–2, and re-scoring of M5 seed 0 (from the executed notebook outputs)
+- Checks: GBLA checks OK (finite-difference relative error 7.2e-4); fold checks OK (900 steps, held-out generator in no block).
+- **Acceptance check passed:** the re-scored M5 seed-0 checkpoints reproduce all 16 M5 video AUCs exactly (max |Δ| = 0.000).
+- The notebook ran over more than one kernel session: 11 of the 16 runs were finished earlier ("all outputs exist — skip"),
+  FS-fold Arch1 seed 2 resumed from epoch 2, and the last 5 runs trained in the committed session. The per-run values of the
+  earlier runs are in their `results.json` on CDAC and in `runs/m31b/per_run.csv`; M31c lists them all.
+
+Held-out video AUC (FF++ test), mean ± std over seeds 0–2 (seed 0 = M5; FSh fold = M20/M4; Arch4C = M31a/M18, exact head):
+
+| held out | λ=∞ | Arch1 | Arch4C |
+|---|---|---|---|
+| NT | 63.78 ± 0.56 | 62.91 ± 0.57 | 61.29 ± 1.19 |
+| FS | 97.69 ± 0.43 | 98.43 ± 0.11 | 98.29 ± 0.28 |
+| DF | 99.12 ± 0.17 | 99.27 ± 0.07 | 99.20 ± 0.18 |
+| F2F | 85.61 ± 0.76 | 87.00 ± 0.35 | 85.64 ± 1.85 |
+| FSh | 90.73 ± 1.77 | 92.08 ± 0.76 | 92.00 ± 0.96 |
+| **5-fold mean (held out)** | 87.39 ± 0.29 | **87.94 ± 0.14** | 87.29 ± 0.68 |
+| 5-fold mean (seen) | 95.28 ± 0.14 | 95.47 ± 0.17 | **96.37 ± 0.26** |
+
+(5-fold means: mean over folds per seed, then mean ± std over the 3 seeds.)
+
+- **Pre-registered rule, point-estimate part: fails.** Arch4C's mean held-out AUC (87.29) is below both λ=∞ (87.39) and
+  Arch1 (87.94). The rule requires it to be above both, so "Arch4C generalises better under LOGO" is **not supported**
+  whatever the bootstrap gives. M31c still runs the pre-registered paired bootstrap to show whether the differences are
+  distinguishable from zero (parity or worse).
+- NT fold (reported separately): Arch4C is lowest (61.29, against 63.78 and 62.91) and has the largest seed spread.
+- Arch4C has the highest seen-generator AUC in every comparison (+0.9 to +1.1 on the 5-fold mean). This is an in-domain
+  result and is consistent with the standard-fold findings.
+
+#### M31c
+Built 2026-12-14 and dry-run end to end on synthetic data; not executed. Implementation of the pre-registered bootstrap,
+fixed before execution:
+- Each replicate resamples, with replacement, the 140 real FF++ test videos **once**. That one draw is shared by all five
+  folds ("folds pooled"), and each generator's 140 videos are drawn separately. The same draw is used for every model and
+  seed ("paired"), and AUCs are averaged over seeds before taking the difference ("seeds averaged"). B = 1000,
+  RNG seed 0, percentile 95% CI.
+- Before analysis, every per-run held-out and seen AUC is recomputed from the prediction files and must match the run's own
+  record within 0.05. The FSh-fold sources are the M28a predictions, which already reproduced to 0.005 in EXP-M28 R1.
+- Reported without being part of the rule: the per-fold Δ with CIs (NT fold separately) and the seen-set Δ.
+- Exploratory, not pre-registered: (7.1) real false-positive and fake true-positive rates at 0.5 with Arch4C's b and ρ,
+  for the seed-2 threshold shift; (7.2) video ECE (15 bins) and Brier on the held-out set; (7.3) the relative position
+  t of the held-out generator's mean val feature along the deployed score direction w.
+
 _Pending execution._
