@@ -14,6 +14,16 @@ Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_ta
 > | ρ_g as a per-generator calibration mechanism | **Not supported.** ρ_g is near-uniform (spread ≤ 0.09); deployment temperature has a negligible effect; describe it as a training-time gradient gain |
 > | PSC derived from first principles | **Not supported.** Keep it as an empirical term and disclose the weak ablation (decision 2026-12-10) |
 > | Geometry: LN tuning aligns generator directions; prototype direction closer to NT/FSh | Supported descriptively (EXP-M28 R8; caveat: w is a mean difference by construction) |
+>
+> **Amendment 2026-12-14 — after EXP-M30 → EXP-M31:**
+>
+> | Claim | Status |
+> |---|---|
+> | Cross-generator generalisation (LOGO, 5 folds × 3 seeds) | **Not supported, parity.** Held-out mean 87.29 vs 87.39 (λ=∞) / 87.94 (Arch1); bootstrap CIs contain 0 |
+> | In-domain advantage | **Strengthened:** seen-generator AUC is higher on all five LOGO training sets (+1.09 / +0.90, CIs exclude 0) |
+> | Calibration vs label smoothing | Qualified: better than raw LS; comparable to LS + post-hoc TS (pre-registered rule failed narrowly, 14.42 vs 14.20) |
+> | Held-out calibration under LOGO | Exploratory only: lower mean ECE (16.0 vs 18.8 / 19.4) but fold-dependent |
+> | Unseen-generator behaviour explained by the head/loss | **No.** An unseen NT lands on the real side for all three models (t ≈ 0.1); the pattern comes from the feature space |
 
 ---
 
@@ -113,6 +123,8 @@ For each **Medium** item:
 | BGTC helps | L0 vs L0+BGTC (exists) | Arch4C | calibration-sensitive metrics + NT |
 | Joint lock | vs singles (exists) | — | Beats both singles on (NT, DFD) — **already used as lock rule** |
 | Generalization | Official CDF test list; ≥5 external sets | Locked recipe | Mean±std vs Arch1/λ=∞ — *done (M29): on par, not better* |
+| Cross-generator | LOGO, 5 folds × 3 seeds, paired bootstrap | Locked recipe + baselines | *Done (M31): parity, not better* |
+| Calibration vs regularisation | Label-smoothing baseline ε 0.1 / 0.2 | λ=∞ recipe | *Done (M30): better than raw LS; comparable to LS + TS* |
 
 ---
 
@@ -132,4 +144,5 @@ For each **Medium** item:
 - That deployed \(P=102402\) is a breakthrough PEFT method (it is a consequence of dropping the linear head).
 - That Celeb-DF M22b numbers beat GenD ~89.4 under the same protocol (protocols differ; see experimental status).
 - That FSh gains are strong (M18 FSh **92.00±0.96**, tied/noisy vs Arch1 **92.08±0.76**).
+- That Arch4C generalises better to unseen generators (EXP-M31 LOGO: parity), or that its calibration beats label smoothing followed by post-hoc temperature scaling (EXP-M30).
 - That unused stubs (`m_real`, `score_ema`, CGSS, ARSD) are part of the locked contribution.

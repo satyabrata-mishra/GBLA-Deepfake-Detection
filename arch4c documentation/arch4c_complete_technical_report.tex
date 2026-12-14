@@ -158,6 +158,24 @@ gradient gain, not per-generator calibration.
 Integrity note (4) below is superseded: Celeb-DF now has \(n=3\) and the official 518-video list (M22c). Records: \texttt{ARCH4C\_EXPERIMENT\_LOG.md}.
 \end{minipage}}
 
+\medskip
+\noindent\fcolorbox{part}{nov}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-14 (EXP-M30--M31; architecture and locked recipe unchanged; new training runs were baselines and LOGO re-training).}
+\begin{enumerate}[leftmargin=5mm]
+\item \textbf{Label smoothing (EXP-M30; \(\lambda{=}\infty\), \(\varepsilon=0.1/0.2\), 3 seeds):} raw LS worsens external calibration (mean ECE \(16.60/19.01\)
+vs \(\lambda{=}\infty\) \(14.80\), Arch4C \(14.42\)); in-domain Arch4C ECE is \(8.7\)--\(9.7\) lower (CIs exclude 0). The pre-registered claim failed narrowly:
+LS \(\varepsilon{=}0.2\) + video TS reaches \(14.20\). Wording: \emph{better than raw LS, comparable to LS + post-hoc TS}.
+\item \textbf{Leave-one-generator-out (EXP-M31; 5 folds \(\times\) 3 seeds \(\times\) 3 models):} held-out video AUC \(87.29{\pm}0.68\) (Arch4C) vs \(87.39{\pm}0.29\) (\(\lambda{=}\infty\))
+vs \(87.94{\pm}0.14\) (Arch1); paired bootstrap \(\Delta=-0.10\,[-1.24,1.02]\) and \(-0.65\,[-1.73,0.50]\): \textbf{parity, claim not supported}.
+Held-out NT \(61.3\) vs \(63.8/62.9\) (n.s.). Seen-generator AUC higher on all five training sets (\(+1.09/+0.90\), CIs exclude 0).
+\item \textbf{Exploratory (not pre-registered):} held-out ECE \(16.0\) vs \(18.8/19.4\) (fold-dependent); unseen NT lands near the real side of the score
+direction for all three models (relative position \(\approx0.1\)): LOGO behaviour is a property of the shared feature space, not of the head or loss.
+\item \textbf{Framing:} supported contributions are in-domain accuracy (robust across training sets) and calibration; cross-generator and
+cross-dataset superiority are \emph{not} claimed.
+\end{enumerate}
+Details: Section~\ref{sec:postlock2}. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M30, EXP-M31).
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage
@@ -688,6 +706,54 @@ direction has cos \(0.96\)--\(0.97\) with NT; the exact prototype direction alig
 \end{itemize}
 
 % =====================================================================
+\section{Post-lock Evaluation II (EXP-M30--M31, amendment 2026-12-14)}\label{sec:postlock2}
+% =====================================================================
+Architecture and locked recipe unchanged. New training runs: label-smoothing baselines (M30a) and LOGO re-training of the
+locked Arch4C recipe (M31a) and of \(\lambda{=}\infty\)/Arch1 (M31b, seeds 1--2; seed 0 = M5). All numbers are from the executed notebooks.
+
+\begin{table}[H]\centering\small
+\caption{Label-smoothing baseline (M30a--M30c). Mean over 8 external datasets; ECE/Brier \(\times100\), video level.}\label{tab:ls}
+\begin{tabular}{lcccccc}
+\toprule
+ & FF++ NT AUC & 8-ext.\ AUC & 8-ext.\ ECE & 8-ext.\ Brier & ECE after video TS \\
+\midrule
+Arch4C (exact) & \(89.42{\pm}0.19\) & \(91.76{\pm}0.25\) & \(\mathbf{14.42}\) & \(\mathbf{11.68}\) & \(11.85\) \\
+\(\lambda{=}\infty\) & \(87.51{\pm}0.37\) & \(91.78{\pm}0.82\) & \(14.80\) & \(12.31\) & \(14.71\) \\
+LS \(\varepsilon{=}0.1\) & \(85.92{\pm}0.99\) & \(91.75{\pm}0.69\) & \(16.60\) & \(12.74\) & \(14.63\) \\
+LS \(\varepsilon{=}0.2\) & \(86.25{\pm}1.14\) & \(91.65{\pm}0.72\) & \(19.01\) & \(13.30\) & \(14.20\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+FF++ test \(\Delta\)ECE (Arch4C\(-\)LS): \(-8.67\,[-9.46,-7.38]\) (\(\varepsilon{=}0.1\)) and \(-9.69\,[-10.49,-8.40]\) (\(\varepsilon{=}0.2\)).
+Pre-registered claim \textbf{not supported}: criterion 1b fails for \(\varepsilon{=}0.2\) (14.42 vs 14.20). The Arch4C + TS column is supporting analysis only.
+
+\begin{table}[H]\centering\small
+\caption{Leave-one-generator-out (M31a--M31c). FF++ test video AUC, mean\(\pm\)std over seeds 0--2; Arch4C exact head.}\label{tab:logo}
+\begin{tabular}{lccc}
+\toprule
+Held out & Arch4C & \(\lambda{=}\infty\) & Arch1 \\
+\midrule
+NT & \(61.29{\pm}1.19\) & \(\mathbf{63.79{\pm}0.56}\) & \(62.90{\pm}0.57\) \\
+FS & \(98.30{\pm}0.28\) & \(97.69{\pm}0.43\) & \(\mathbf{98.43{\pm}0.11}\) \\
+DF & \(99.20{\pm}0.18\) & \(99.12{\pm}0.17\) & \(\mathbf{99.27{\pm}0.07}\) \\
+F2F & \(85.63{\pm}1.85\) & \(85.61{\pm}0.76\) & \(\mathbf{87.00{\pm}0.35}\) \\
+FSh & \(92.01{\pm}0.96\) & \(90.73{\pm}1.77\) & \(\mathbf{92.08{\pm}0.76}\) \\
+\midrule
+Held-out, 5-fold mean & \(87.29{\pm}0.68\) & \(87.39{\pm}0.29\) & \(\mathbf{87.94{\pm}0.13}\) \\
+Seen, 5-fold mean & \(\mathbf{96.37{\pm}0.26}\) & \(95.28{\pm}0.14\) & \(95.47{\pm}0.17\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{Pre-registered rule} (paired video bootstrap, \(B=1000\), folds pooled, seeds averaged): Arch4C\(-\lambda{=}\infty=-0.10\,[-1.24,1.02]\),
+Arch4C\(-\)Arch1\(=-0.65\,[-1.73,0.50]\). \textbf{Not supported: parity.} No single fold's CI excludes 0.
+\item \textbf{Seen generators:} \(+1.09\,[0.53,1.64]\) vs \(\lambda{=}\infty\), \(+0.90\,[0.35,1.50]\) vs Arch1, so the in-domain advantage holds on all five training sets.
+\item \textbf{Exploratory} (not pre-registered): held-out video ECE \(16.01/18.83/19.36\) (Arch4C/\(\lambda{=}\infty\)/Arch1), but worse on FS and DF.
+Relative position of the unseen generator along \(w\) (0 = real, 1 = trained fakes): NT \(\approx0.1\), F2F/FSh \(\approx0.55\)--\(0.6\), FS/DF \(\ge1\), nearly identical
+for all models. A seed-2 rise in real-video false positives at 0.5 also occurs in \(\lambda{=}\infty\) (seed effect).
+\end{itemize}
+
+% =====================================================================
 \section{Research Contributions and Novelty}\label{sec:novelty}
 % =====================================================================
 
@@ -710,7 +776,7 @@ Deploy discard private & shared pattern & new locus & low/medium \\
 \end{table}
 
 \textbf{Do not claim:} inventing CLIP, LN fine-tuning, CE, or PEFT in general;
-strong FSh superiority; Celeb-DF wins under mismatched protocols.
+strong FSh superiority; Celeb-DF wins under mismatched protocols; better unseen-generator (LOGO) generalisation (EXP-M31: parity); calibration better than LS + post-hoc TS (EXP-M30: comparable).
 
 % =====================================================================
 \section{Ablations: Done and Required}\label{sec:ablations}
@@ -738,6 +804,9 @@ export AP/EER/F1 on FF++/DFD for parity with M22b.
 FF++ \emph{test} NT and DFD; NT is a seen generator and LOGO for Arch4C has not been run; perturbation tests are crop-level, not c40;
 label-smoothing and PEFT (LoRA/adapter/VPT) baselines have not been run. The EMA-\(\rho\) item above is superseded: the deployment temperature has
 negligible effect, and the earlier miscalibration came from the EMA prototypes.
+\item \textit{Amendment 2026-12-14:} LOGO and label smoothing are now done (Section~\ref{sec:postlock2}). Under LOGO, Arch4C is at parity with
+the baselines (held-out NT \(61.3\), not better); its calibration is comparable to LS + post-hoc TS. PEFT (LoRA/adapter/VPT) baselines,
+DFDC and c40 remain open.
 \end{itemize}
 
 % =====================================================================
@@ -770,6 +839,11 @@ export full metric suites on FF++/DFD.
 The defensible claims are: the in-domain NT gain with tight variance at \(P=102{,}402\); the best in-domain calibration and
 lowest mean external calibration error (qualified); and the geometry analysis. Cross-dataset superiority is \emph{not} claimed.
 Open items: label-smoothing baseline, LOGO for Arch4C, PEFT Pareto comparison.
+
+\textbf{Amendment 2026-12-14.} Label smoothing (EXP-M30) and LOGO (EXP-M31) are done (Section~\ref{sec:postlock2}). Both pre-registered
+claims are \emph{not} supported: calibration is comparable to LS + post-hoc TS, and unseen-generator AUC is at parity. LOGO strengthens the
+in-domain claim (seen-generator advantage on all five training sets). Defensible paper framing: in-domain accuracy and calibration at
+\(P=102{,}402\); not cross-generator or cross-dataset superiority. Open items: PEFT Pareto comparison; DFDC/c40 (data not available).
 
 % =====================================================================
 \section*{Appendix A --- Symbol Table}

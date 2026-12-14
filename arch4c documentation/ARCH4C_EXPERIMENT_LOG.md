@@ -22,7 +22,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
-| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; LOGO (EXP-M31): M31a + M31b executed. Held-out 5-fold mean: Arch4C 87.29 ± 0.68, λ=∞ 87.39 ± 0.29, Arch1 87.94 ± 0.14, so the pre-registered LOGO claim is not supported. Bootstrap (M31c) pending; PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
+| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; **LOGO done (EXP-M31)**: Arch4C has parity with the baselines on unseen generators (Δ −0.10 [−1.24, 1.02] vs λ=∞, −0.65 [−1.73, 0.50] vs Arch1), so the pre-registered claim is not supported. The seen-generator advantage holds on all 5 training sets (+0.9 to +1.1, CIs exclude 0). PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
 
 ---
 
@@ -541,7 +541,7 @@ after post-hoc video TS; Brier still favours Arch4C there.
 | Experiment ID | EXP-M31 (locked Arch4C recipe re-trained on other generator folds; no architectural change) |
 | Notebooks | `M31a.ipynb` (GPU: Arch4C, 4 folds × 3 seeds), `M31b.ipynb` (GPU: λ=∞ and Arch1, 4 folds × seeds 1–2), `M31c.ipynb` (CPU: LOGO table, bootstrap, geometry) |
 | Date pre-registered | 2026-12-11 (approved by the user before any notebook was built) |
-| Execution status | M31a **executed** (analysed 2026-12-13); M31b **executed** (analysed 2026-12-14); M31c built 2026-12-14, not executed |
+| Execution status | M31a, M31b, M31c **executed**; analysis complete 2026-12-14. **Pre-registered claim NOT SUPPORTED (parity)** |
 
 ### Objective
 Report generalisation to an unseen FF++ generator for all five folds, not only FaceShifter, with three seeds per model.
@@ -639,4 +639,78 @@ fixed before execution:
   for the seed-2 threshold shift; (7.2) video ECE (15 bins) and Brier on the held-out set; (7.3) the relative position
   t of the held-out generator's mean val feature along the deployed score direction w.
 
-_Pending execution._
+**Results (from the executed notebook outputs).**
+
+**R1. Reproduction passed.** All 90 per-run AUCs (45 runs × held-out and seen) recomputed from the prediction files match
+each run's record within 0.005.
+
+**R2. Pre-registered decision rule: NOT SUPPORTED, with parity on both comparisons.**
+
+| comparison | Δ 5-fold mean held-out AUC | 95% CI | share of replicates ≤ 0 |
+|---|---|---|---|
+| Arch4C − λ=∞ | −0.10 | [−1.24, 1.02] | 0.545 |
+| Arch4C − Arch1 | −0.65 | [−1.73, 0.50] | 0.863 |
+
+Arch4C is below both baselines on the point estimate, and both CIs contain 0. Under LOGO, Arch4C is statistically
+indistinguishable from λ=∞ and Arch1; it is neither better nor detectably worse.
+
+**R3. Per-fold Δ (reported, not part of the rule).** No fold's CI excludes 0 for either comparison.
+- NT fold (pre-registered separate report): Arch4C − λ=∞ = −2.49 [−5.93, 1.10]; Arch4C − Arch1 = −1.61 [−4.93, 1.95]. Arch4C
+  is the lowest on NT in all three seeds against λ=∞, but the difference is not significant.
+- The other folds are within ±1.4 AUC.
+
+**R4. Seen generators (reported, from the design).** Arch4C's seen-set AUC is higher, and the CIs exclude 0:
++1.09 [0.53, 1.64] vs λ=∞ and +0.90 [0.35, 1.50] vs Arch1. By fold, Arch4C is best on FS, DF, F2F and FSh and tied on NT
+(99.24 vs 99.27 / 99.24). The in-domain advantage of the standard setting therefore holds on five different training sets.
+
+**R5. Exploratory: threshold shift of seed 2 (not pre-registered).**
+- In the FS, DF and F2F folds, Arch4C seed 2 has a real-video false-positive rate at 0.5 of 26–30%, against 7–14% for seeds
+  0–1.
+- b and ρ are almost identical across seeds (within a fold, b varies by ≤ 0.003 across seeds; ρ lies between −2.07 and −2.13), so the shift is not caused by the
+  scalars. The whole real score distribution moves up instead: the median real p is 0.31–0.33 at seed 2, against 0.24–0.29.
+- **λ=∞ seed 2 shows the same shift** (mean real FPR 27.71%, against 8.43% and 5.14%); Arch1 does not (2–4%).
+- So the effect is linked to the seed (seed 2 shares its data order and augmentation stream across models), not to Arch4C.
+  It does not affect AUC.
+
+**R6. Exploratory: calibration on the held-out generator (not pre-registered).** Video ECE and Brier on real + held-out
+generator, raw probabilities:
+
+| | ECE Arch4C | ECE λ=∞ | ECE Arch1 | Brier Arch4C | Brier λ=∞ | Brier Arch1 |
+|---|---|---|---|---|---|---|
+| 5-fold mean | **16.01** | 18.83 | 19.36 | **15.15** | 17.49 | 17.64 |
+
+- ΔECE: −2.82 [−3.39, −1.64] vs λ=∞ and −3.35 [−4.20, −1.91] vs Arch1.
+- ΔBrier: −2.34 [−2.96, −1.69] vs λ=∞ and −2.49 [−3.29, −1.69] vs Arch1.
+- The results differ by fold. Arch4C is better on NT, F2F and FSh, and worse than both baselines on FS and DF, where Arch1
+  is very well calibrated (ECE 7.6 and 6.0).
+- The CIs cover resampling of test videos only, not the choice of training set. Because this was not pre-registered, it
+  supports the calibration story but is not a confirmatory claim.
+
+**R7. Exploratory: geometry of the held-out generator (not pre-registered).** The relative position t of the held-out
+generator's mean val feature along the deployed w (0 = real mean, 1 = mean of the trained fakes):
+
+| held out | Arch4C | λ=∞ | Arch1 |
+|---|---|---|---|
+| NT | 0.10 | 0.13 | 0.11 |
+| FS | 1.06 | 1.04 | 1.11 |
+| DF | 1.20 | 1.27 | 1.33 |
+| F2F | 0.58 | 0.60 | 0.59 |
+| FSh | 0.57 | 0.54 | 0.59 |
+
+The values are almost identical across the three models. An unseen NT lands near the real side for every model
+(t ≈ 0.1), whereas unseen FS and DF land on the fake side. This is why NT fails under LOGO and FS/DF are nearly solved. The
+held-out generalisation pattern comes from the shared LN-tuned CLIP feature space, not from the head or loss; the Arch4C
+loss neither helps nor harms it.
+
+### Conclusions
+1. **Pre-registered EXP-M31 claim not supported.** Under LOGO, Arch4C has parity with λ=∞ and Arch1 (Δ −0.10 and −0.65,
+   both CIs contain 0). The manuscript must not claim better cross-generator generalisation. The FaceShifter-fold result is
+   not evidence of it either: Arch1 matches Arch4C there (92.08 vs 92.01).
+2. The NT fold is the hardest for every model (61–64). Arch4C is lowest there, but not significantly.
+3. Arch4C's seen-generator advantage (+0.9 to +1.1 AUC, CIs exclude 0) holds on all five LOGO training sets, which
+   strengthens the in-domain claim.
+4. Exploratory analyses support two statements that can be reported as such:
+   - held-out calibration is better on average, though fold-dependent;
+   - the unseen-generator pattern is a property of the feature space shared by all three models.
+5. The seed-2 threshold shift also appears in λ=∞, so it is a seed effect, not an Arch4C defect.
+6. Feedback point 5 (LOGO part) is answered. DFDC/c40 (data not available) and the PEFT Pareto study remain open.

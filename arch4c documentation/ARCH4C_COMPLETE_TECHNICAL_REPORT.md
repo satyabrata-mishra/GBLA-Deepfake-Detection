@@ -17,6 +17,27 @@
 > Sections 9 and 12 carry inline notes where statements are superseded. Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6b–§6d;
 > records: `ARCH4C_EXPERIMENT_LOG.md`.
 
+> **Amendment 2026-12-14 (EXP-M30 → EXP-M31; architecture and locked recipe unchanged. The new training runs were the
+> label-smoothing baselines and LOGO re-training of the locked recipe and the two baselines).**
+> 1. **Label smoothing (EXP-M30; λ=∞ with ε = 0.1 / 0.2, 3 seeds):**
+>    - Raw label smoothing makes external calibration worse: mean ECE is 16.60 / 19.01, against 14.80 for λ=∞ and 14.42 for Arch4C.
+>    - In-domain, Arch4C's FF++ test ECE is 8.7–9.7 points lower, and the CIs exclude 0.
+>    - The pre-registered claim failed narrowly: LS ε = 0.2 followed by video temperature scaling reaches an external ECE of 14.20, against 14.42 for raw Arch4C.
+>    - Wording: Arch4C's external calibration is *better than raw LS and comparable to LS + post-hoc TS*.
+> 2. **Leave-one-generator-out (EXP-M31; 5 folds × 3 seeds × 3 models):**
+>    - Held-out video AUC (mean over folds): Arch4C 87.29±0.68, λ=∞ 87.39±0.29, Arch1 87.94±0.14.
+>    - Paired bootstrap Δ: −0.10 [−1.24, 1.02] vs λ=∞ and −0.65 [−1.73, 0.50] vs Arch1. This is **parity**, so the pre-registered claim is not supported.
+>    - Held-out NT: 61.29, against 63.79 and 62.90 (not significant).
+>    - Seen-generator AUC is higher on all five training sets: +1.09 [0.53, 1.64] and +0.90 [0.35, 1.50].
+> 3. **Exploratory (EXP-M31, not pre-registered):**
+>    - Held-out ECE is 16.0, against 18.8 / 19.4. The result depends on the fold: it is worse on FS and DF.
+>    - An unseen NT lands near the real side of the score direction for all three models (relative position ≈ 0.1). LOGO behaviour is therefore set by the shared LN-tuned CLIP feature space, not by the Arch4C head or loss.
+>
+> **Resulting framing:** Arch4C's supported contributions are in-domain accuracy (robust across training sets) and calibration.
+> Claims of cross-generator or cross-dataset superiority are not supported.
+>
+> Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6e–§6f; records: `ARCH4C_EXPERIMENT_LOG.md` (EXP-M30, EXP-M31).
+
 ---
 
 ## 0. Repository investigation summary
@@ -443,6 +464,8 @@ Do **not** claim ablations completed unless rows exist in artifacts.
 - Heavy reliance on FF++ face-crop artifacts; JPEG aug helps but does not guarantee cross-dataset invariance.  
 - Celeb-DF full-set eval ≠ community test-list protocol.  *(Resolved: M22c official 518-video list; M29 exact head.)*  
 - FSh gains not robustly better than Arch1.
+  *Amendment 2026-12-14:* LOGO over all five generators (EXP-M31) puts Arch4C at parity with λ=∞ and Arch1 on unseen
+  generators. Cross-generator generalisation is not a contribution.
 
 **Optimization**
 

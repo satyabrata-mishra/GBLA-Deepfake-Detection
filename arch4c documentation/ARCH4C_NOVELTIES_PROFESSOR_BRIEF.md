@@ -16,6 +16,13 @@
 >   pre-registered headline rule failed (4 of 8 external datasets).
 > - Cross-dataset (8 external datasets, exact head): Arch4C 91.76 vs Arch1 92.17 vs λ=∞ 91.78, i.e. on par, not superior.
 
+> **Amendment 2026-12-14 (EXP-M30 → EXP-M31).**
+> - Label smoothing (feedback 3): raw LS worsens external ECE (16.60 / 19.01 vs Arch4C 14.42). LS ε = 0.2 plus video TS reaches 14.20,
+>   so the pre-registered claim failed narrowly. Arch4C is *comparable to LS + post-hoc TS* and clearly better in-domain (−8.7 to −9.7 ECE).
+> - LOGO (feedback 5): Arch4C has parity with λ=∞ / Arch1 on unseen generators (87.29 vs 87.39 / 87.94; Δ CIs contain 0). The seen-generator
+>   advantage holds on all five training sets (+0.9 to +1.1, CIs exclude 0). An unseen NT lands on the real side for every model.
+> - Net: the contribution is in-domain accuracy plus calibration, not cross-generator or cross-dataset generalisation.
+
 ---
 
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  

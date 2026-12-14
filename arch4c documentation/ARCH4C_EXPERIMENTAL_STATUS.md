@@ -3,13 +3,33 @@
 **Rule:** Only metrics present in repository artifacts or notebook outputs are listed. Nothing is imputed.
 
 Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF),
-`M23b`–`M27b` (external datasets), `M28a`/`M28b`/`M28c`/`M29` (post-lock evaluation; see `ARCH4C_EXPERIMENT_LOG.md`).
+`M23b`–`M27b` (external datasets), `M28a`/`M28b`/`M28c`/`M29` (post-lock evaluation), `M30a`–`M30c` (label smoothing),
+`M31a`–`M31c` (LOGO); see `ARCH4C_EXPERIMENT_LOG.md`.
 
 > **Amendment 2026-12-11.** Every reported Arch4C number now uses the **exact** training-set prototypes (EXP-M29).
 > M18 reports FF++/DFD/UADFV with exact prototypes, but `last.pt` keeps the EMA prototypes, so M22b–M27b had scored the
 > external datasets with the EMA head. Section 6 below is kept unchanged as the historical EMA record. The reported external
 > numbers are in §6b, calibration is in §6c and the mechanism results are in §6d. Sections 1–5 (FF++/DFD/UADFV, M18) were
 > already exact-head and are unchanged (reproduced to ≤ 0.005 AUC in M28a).
+
+> **Amendment 2026-12-14 (EXP-M30, EXP-M31).** New sections: §6e covers the label-smoothing baseline and §6f covers
+> leave-one-generator-out. Summary:
+> 1. **Label smoothing (EXP-M30; λ=∞ with ε = 0.1 / 0.2, 3 seeds):**
+>    - Raw label smoothing makes external calibration worse: mean ECE is 16.60 / 19.01, against 14.80 for λ=∞ and 14.42 for Arch4C.
+>    - In-domain, Arch4C's FF++ test ECE is 8.7–9.7 points lower, and the CIs exclude 0.
+>    - The pre-registered claim failed narrowly: LS ε = 0.2 followed by video temperature scaling reaches an external ECE of 14.20, against 14.42 for raw Arch4C.
+>    - Wording: Arch4C's external calibration is *better than raw LS and comparable to LS + post-hoc TS*.
+> 2. **Leave-one-generator-out (EXP-M31; 5 folds × 3 seeds × 3 models):**
+>    - Held-out video AUC (mean over folds): Arch4C 87.29±0.68, λ=∞ 87.39±0.29, Arch1 87.94±0.14.
+>    - Paired bootstrap Δ: −0.10 [−1.24, 1.02] vs λ=∞ and −0.65 [−1.73, 0.50] vs Arch1. This is **parity**, so the pre-registered claim is not supported.
+>    - Held-out NT: 61.29, against 63.79 and 62.90 (not significant).
+>    - Seen-generator AUC is higher on all five training sets: +1.09 [0.53, 1.64] and +0.90 [0.35, 1.50].
+> 3. **Exploratory (EXP-M31, not pre-registered):**
+>    - Held-out ECE is 16.0, against 18.8 / 19.4. The result depends on the fold: it is worse on FS and DF.
+>    - An unseen NT lands near the real side of the score direction for all three models (relative position ≈ 0.1). LOGO behaviour is therefore set by the shared LN-tuned CLIP feature space, not by the Arch4C head or loss.
+>
+> **Resulting framing:** Arch4C's supported contributions are in-domain accuracy (robust across training sets) and calibration.
+> Claims of cross-generator or cross-dataset superiority are not supported.
 
 ---
 
@@ -171,6 +191,45 @@ Source: `M28c.ipynb`, `runs/paper_tables/calibration_exact_*.csv`. ECE uses 15 b
   the shared train direction has cos 0.96–0.97 with NT. The Arch4C prototype direction aligns better with NT/FSh (exact w:
   0.87–0.91 / 0.85–0.90) than the linear heads do (0.73–0.78). Caveat: w is a class-mean difference by construction.
 
+## 6e. Label-smoothing baseline (EXP-M30)
+
+Source: `M30a`/`M30b`/`M30c.ipynb`. λ=∞ recipe with smoothed CE, ε ∈ {0.1, 0.2}, seeds 0–2. Metrics ×100, mean over 8 external datasets.
+
+| | FF++ seen AUC | FF++ NT AUC | 8-external AUC | 8-external ECE | 8-external Brier | ECE after video TS |
+|---|---|---|---|---|---|---|
+| Arch4C (exact) | 96.85±0.11 | 89.42±0.19 | 91.76±0.25 | **14.42** | **11.68** | 11.85 |
+| λ=∞ | 96.31±0.14 | 87.51±0.37 | 91.78±0.82 | 14.80 | 12.31 | 14.71 |
+| LS ε=0.1 | 95.94±0.29 | 85.92±0.99 | 91.75±0.69 | 16.60 | 12.74 | 14.63 |
+| LS ε=0.2 | 96.01±0.25 | 86.25±1.14 | 91.65±0.72 | 19.01 | 13.30 | 14.20 |
+
+- FF++ test ΔECE (Arch4C − LS): −8.67 [−9.46, −7.38] vs ε=0.1 and −9.69 [−10.49, −8.40] vs ε=0.2.
+- **Pre-registered claim not supported:** criterion 1b fails for ε=0.2 (LS + video TS reaches 14.20, against 14.42 for raw Arch4C).
+- The Arch4C + video-TS row was not pre-registered and is supporting analysis only.
+
+## 6f. Leave-one-generator-out (EXP-M31)
+
+Source: `M31a` (Arch4C), `M31b` (λ=∞, Arch1, seeds 1–2; seed 0 = M5, re-scored), `M31c` (analysis). Each fold trains on
+real + the other four FF++ generators; the FaceShifter fold is the standard setting (M18 / M20). FF++ test video AUC, mean ±
+std over seeds 0–2, Arch4C exact head.
+
+| held out | Arch4C | λ=∞ | Arch1 |
+|---|---|---|---|
+| NT | 61.29±1.19 | **63.79±0.56** | 62.90±0.57 |
+| FS | 98.30±0.28 | 97.69±0.43 | **98.43±0.11** |
+| DF | 99.20±0.18 | 99.12±0.17 | **99.27±0.07** |
+| F2F | 85.63±1.85 | 85.61±0.76 | **87.00±0.35** |
+| FSh | 92.01±0.96 | 90.73±1.77 | **92.08±0.76** |
+| **held-out, 5-fold mean** | 87.29±0.68 | 87.39±0.29 | **87.94±0.13** |
+| seen, 5-fold mean | **96.37±0.26** | 95.28±0.14 | 95.47±0.17 |
+
+- **Pre-registered rule:** paired video bootstrap, B = 1000, folds pooled, seeds averaged. Arch4C − λ=∞ = −0.10 [−1.24, 1.02];
+  Arch4C − Arch1 = −0.65 [−1.73, 0.50]. **The claim is not supported, and the result is parity.** No single fold's CI excludes 0.
+- Seen generators: +1.09 [0.53, 1.64] vs λ=∞ and +0.90 [0.35, 1.50] vs Arch1. The in-domain advantage holds on all five training sets.
+- Exploratory (not pre-registered):
+  - Held-out video ECE: 16.01 / 18.83 / 19.36 (Arch4C / λ=∞ / Arch1). Arch4C is worse on the FS and DF folds.
+  - Relative position of the unseen generator along w (0 = real, 1 = trained fakes): NT ≈ 0.1, F2F/FSh ≈ 0.55–0.6 and FS/DF ≥ 1, nearly identical for all three models.
+  - A seed-2 rise in real-video false positives at threshold 0.5 also occurs in λ=∞, so it is a seed effect.
+
 ---
 
 ## 7. Metrics availability matrix
@@ -199,13 +258,14 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 > 8 external datasets (§6b). Current limitations, verified from notebook code and outputs:
 > - **a. Cross-dataset:** Arch4C is on par, not superior (§6b); it is significantly worse on Celeb-DF, FakeAVCeleb and OpenForensics.
 > - **b. Model selection touched test data:** the M15c/M16/M17 loss-selection gates used FF++ **test** NT and DFD.
-> - **c. NT is a seen generator:** the NT gain is in-domain; LOGO for Arch4C has not been run (M5 LOGO exists only for Arch1/λ=∞, seed 0).
+> - **c. NT is a seen generator:** the NT gain is in-domain. *Update 2026-12-14:* under LOGO (EXP-M31) Arch4C has parity with the
+>   baselines, and held-out NT (61.3) is not better than λ=∞ (63.8) or Arch1 (62.9). See §6f.
 > - **d. M18 has no training logs in the notebook** (it shows "results exist — skip"); per-epoch history is in `last.pt`.
 > - **e. M25b bug:** the per-category / per-ethnicity FakeAVCeleb export failed (`ValueError: Index contains duplicate entries`), so those tables don't exist.
 > - **f. OpenForensics:** images where no face was found (1,724) are excluded (largest-face protocol).
 > - **g. DF-40:** possible source overlap with FF++ has not been checked.
 > - **h. Perturbations** are crop-level (JPEG / blur / downscale on 224 px crops), not FF++ c40; c40 and DFDC are not on CDAC.
-> - **i. Label-smoothing and PEFT (LoRA / adapter / VPT) baselines** have not been run.
+> - **i. PEFT (LoRA / adapter / VPT) baselines** have not been run. *(Label smoothing: done, EXP-M30, §6e.)*
 > - **j. M0 crop geometry:** in the M0 example video, reals are 1280×720 and fakes 656×480, and fakes reuse the original's boxes (`full frames=False`); not yet verified.
 
 1. **Celeb-DF:** ranking flips (λ=∞ ≥ Arch1 > Arch4C on AUC on full set); run **M22c** for paper-protocol numbers on the official test list.
@@ -229,8 +289,8 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 - [x] Resolve the EMA vs exact prototype inconsistency. *(EXP-M29: exact head everywhere; EMA results kept as historical.)*
 - [x] Calibration / threshold-transfer analysis with CIs. *(EXP-M28, EXP-M28c.)*
 - [ ] Fix the M25b category/ethnicity export and re-run it on CPU from the existing (exact-head) predictions.
-- [ ] Label-smoothing baseline (feedback point 3) — needs training.
-- [ ] LOGO for Arch4C (feedback point 5) — needs training.
+- [x] Label-smoothing baseline (feedback point 3). *(EXP-M30: pre-registered claim not supported, so Arch4C is comparable to LS + post-hoc TS.)*
+- [x] LOGO for Arch4C (feedback point 5). *(EXP-M31: parity with λ=∞ / Arch1; claim not supported.)*
 - [ ] PEFT Pareto study (LoRA / adapter / VPT) — needs training.
 - [ ] Literature comparison table with verified citations and matched protocols.
 - [ ] Confirm local sync of `runs/m22b/` and `celebdf_*.csv` into the working tree for archival.

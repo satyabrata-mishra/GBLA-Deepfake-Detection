@@ -116,6 +116,24 @@ gradient gain, not per-generator calibration. BGTC's NT ablation gain stands (\(
 Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md}.
 \end{minipage}}
 
+\medskip
+\noindent\fcolorbox{red!55!black}{yellow!7}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-14 (EXP-M30--M31; architecture and locked recipe unchanged; new training runs were baselines and LOGO re-training).}
+\begin{itemize}[leftmargin=4mm,itemsep=1pt,topsep=2pt]
+\item \textbf{Label smoothing (EXP-M30; \(\lambda{=}\infty\), \(\varepsilon=0.1/0.2\), 3 seeds):} raw LS worsens external calibration (mean ECE \(16.60/19.01\)
+vs \(\lambda{=}\infty\) \(14.80\), Arch4C \(14.42\)); in-domain Arch4C ECE is \(8.7\)--\(9.7\) lower (CIs exclude 0). The pre-registered claim failed narrowly:
+LS \(\varepsilon{=}0.2\) + video TS reaches \(14.20\). Wording: \emph{better than raw LS, comparable to LS + post-hoc TS}.
+\item \textbf{Leave-one-generator-out (EXP-M31; 5 folds \(\times\) 3 seeds \(\times\) 3 models):} held-out video AUC \(87.29{\pm}0.68\) (Arch4C) vs \(87.39{\pm}0.29\) (\(\lambda{=}\infty\))
+vs \(87.94{\pm}0.14\) (Arch1); paired bootstrap \(\Delta=-0.10\,[-1.24,1.02]\) and \(-0.65\,[-1.73,0.50]\): \textbf{parity, claim not supported}.
+Held-out NT \(61.3\) vs \(63.8/62.9\) (n.s.). Seen-generator AUC higher on all five training sets (\(+1.09/+0.90\), CIs exclude 0).
+\item \textbf{Exploratory (not pre-registered):} held-out ECE \(16.0\) vs \(18.8/19.4\) (fold-dependent); unseen NT lands near the real side of the score
+direction for all three models (relative position \(\approx0.1\)): LOGO behaviour is a property of the shared feature space, not of the head or loss.
+\item \textbf{Framing:} supported contributions are in-domain accuracy (robust across training sets) and calibration; cross-generator and
+cross-dataset superiority are \emph{not} claimed.
+\end{itemize}
+Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M30, EXP-M31).
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage
@@ -582,7 +600,7 @@ $P=102402$ & Factual efficiency & Drop linear head & asserts \\
 \begin{itemize}
 \item Private state is extremely low-dimensional (8 scalars).
 \item Deploy calibration via EMA $\rho$ can mismatch OOD score scales.
-\item FSh gains vs Arch1 are not robust; UADFV near ceiling.
+\item FSh gains vs Arch1 are not robust; UADFV near ceiling. Under leave-one-generator-out (EXP-M31) Arch4C is at parity with the baselines on unseen generators.
 \item Celeb-DF full-set eval $\neq$ official test list; Arch4C seed coverage must be complete for paper tables.
 \item Related-work pack for PSC/BGTC still incomplete in-repo.
 \end{itemize}
