@@ -20,6 +20,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
+| 2d | Component attribution of the in-domain gain (prototype head, per-generator private scalars); follows from points 2b/2c | Pre-registered as EXP-M32 (2026-12-14) | EXP-M32 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
 | 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; **LOGO done (EXP-M31)**: Arch4C has parity with the baselines on unseen generators (Δ −0.10 [−1.24, 1.02] vs λ=∞, −0.65 [−1.73, 0.50] vs Arch1), so the pre-registered claim is not supported. The seen-generator advantage holds on all 5 training sets (+0.9 to +1.1, CIs exclude 0). PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
@@ -714,3 +715,60 @@ loss neither helps nor harms it.
    - the unseen-generator pattern is a property of the feature space shared by all three models.
 5. The seed-2 threshold shift also appears in λ=∞, so it is a seed effect, not an Arch4C defect.
 6. Feedback point 5 (LOGO part) is answered. DFDC/c40 (data not available) and the PEFT Pareto study remain open.
+
+---
+
+## EXP-M32 — Component ablations of locked Arch4C: prototype head and per-generator private scalars
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M32 (ablation of the locked recipe: one component removed per variant; the locked Arch4C itself is unchanged) |
+| Notebooks | `M32a.ipynb` (GPU: 2 variants × 3 seeds, standard fold), `M32b.ipynb` (CPU: paired bootstrap and decision; to be built after M32a runs) |
+| Date pre-registered | 2026-12-14 (approved by the user as drafted, before any notebook was built) |
+| Execution status | M32a built 2026-12-14, not executed |
+
+### Objective
+The claim that survives EXP-M28–M31 is the in-domain gain (FF++ test NT 89.42 ± 0.19, against 87.51 for λ=∞ and 86.45 for
+Arch1) and calibration. EXP-M32 measures which component of Arch4C produces the NT gain.
+
+### Design (fixed before execution)
+| Variant | Change relative to locked Arch4C | Unchanged |
+|---|---|---|
+| **M32-LIN** (head ablation) | The fixed prototype direction w = norm(c_f − c_r) is replaced by a **learned** direction v (1024 values, Adam). The score is s = z·v̂ − b with v̂ = v/‖v‖, the same unit-norm scale as w. v starts at the warm-start prototype direction and b at m̄·w, so the initial logits equal Arch4C's: only "fixed from prototypes" vs "learned" differs. | Locked loss L0 + PSC + BGTC; per-generator (m_g, ρ_g); LN tuning; schedule; data. The margin term still uses the EMA real prototype c_r. |
+| **M32-SHR** (private ablation) | The four per-generator pairs (m_g, ρ_g) are replaced by **one shared pair (m, ρ_s)** used for every generator. PSC, the λ penalty and the margin apply to it. The deployed ρ is its EMA, as in Arch4C. | Prototype head (exact prototypes at evaluation); everything else. |
+
+- Standard fold (train on DF, F2F, FS, NT; FaceShifter unseen). Seeds 0–2, so 6 runs (~85 min each).
+- Seeding as M18: `set_seed_all(seed)`, a fresh CLIP load, and sampler seed = run seed.
+- Deployed parameters: LIN 103,426 (102,400 LN + 1,024 v + b + ρ); SHR 102,402.
+- Comparison: locked Arch4C (M18 checkpoints, exact head; FF++/DFD/UADFV predictions from M28a). λ=∞ and Arch1 (M20) are
+  shown for reference.
+- Each run saves predictions for FF++ test, DFD and UADFV.
+
+### Pre-registered decision rule
+- Primary metric: FF++ test NT video AUC (real + NT test videos). Paired video bootstrap, B = 1000, seeds averaged.
+- A component **contributes** to the NT gain only if Arch4C − variant > 0 **and** the 95% CI excludes 0. If the CI contains
+  0, the component is **not shown to be necessary** and is described as a design choice.
+- Secondary, reported but not part of the rule: FF++ test ECE difference with CI, plus seen-generator, FSh, DFD and UADFV AUC.
+- Disclosure: the locked loss was selected with FF++ test NT (M15c–M17), which gives the locked model a slight advantage in
+  this comparison.
+
+### Implementation notes (M32a, built 2026-12-14)
+- Built from the M18 cells. The locked loss function `arch4c_loss_locked` is unchanged. A `VariantState` maps each
+  generator to its private slot (its own slot, or `"shared"` for SHR). For LIN, the head reads a grad-enabled copy of v, so
+  the unchanged loss back-propagates into it.
+- Checks run before training: with VARIANT = LOCKED, the new step must reproduce M18's `train_step` on the same batch
+  (loss parts, θ, b, m_g, ρ_g); LIN's initial logits must equal Arch4C's; SHR must have one private pair, and it must move.
+- Evaluation follows M18: exact training-set prototypes, then FF++ test, DFD and UADFV. Each run saves `exact_proto.pt`
+  and `preds_{ffpp_test,dfd,uadfv}.csv` (s, logit, prob). LIN also records cos(v̂, w_exact).
+- Every cell parses and there are no undefined names; no local GPU dry run (torch is not installed locally).
+- Check revision, 2026-12-14, before any training. The first CDAC run of check 4.3 matched M18 on all loss parts and on b,
+  m_g, ρ_g and ρ. It failed only the θ criterion "≥ 99.9% of entries identical": 99.683% were identical, and the maximum
+  difference was 2.00e-5 = 2 × lr. That is the size of a sign flip at Adam step 1, where the update is about lr × sign(grad),
+  on entries whose gradient is close to 0 and differs in the last bits between two bf16 passes. The θ criterion was replaced
+  with a direct gradient comparison (relative difference ≤ 1e-2) plus "every θ difference ≤ 2.5 × lr". The printout also
+  reports how large the gradients of the differing entries are. Two earlier fixes: the same cell had stopped on
+  `AttributeError` because `AdamSlots.tensors` expected `v` on the plain M18 state; and the share-identical threshold was a
+  guess made before seeing GPU behaviour.
+
+### Results
+_Pending execution._
