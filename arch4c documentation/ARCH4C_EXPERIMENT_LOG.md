@@ -725,7 +725,7 @@ loss neither helps nor harms it.
 | Experiment ID | EXP-M32 (ablation of the locked recipe: one component removed per variant; the locked Arch4C itself is unchanged) |
 | Notebooks | `M32a.ipynb` (GPU: 2 variants × 3 seeds, standard fold), `M32b.ipynb` (CPU: paired bootstrap and decision; to be built after M32a runs) |
 | Date pre-registered | 2026-12-14 (approved by the user as drafted, before any notebook was built) |
-| Execution status | M32a built 2026-12-14, not executed |
+| Execution status | M32a executed on CDAC (6/6 runs complete; outputs committed 2026-12-15). M32b built 2026-12-15, not executed |
 
 ### Objective
 The claim that survives EXP-M28–M31 is the in-domain gain (FF++ test NT 89.42 ± 0.19, against 87.51 for λ=∞ and 86.45 for
@@ -770,5 +770,38 @@ Arch1) and calibration. EXP-M32 measures which component of Arch4C produces the 
   `AttributeError` because `AdamSlots.tensors` expected `v` on the plain M18 state; and the share-identical threshold was a
   guess made before seeing GPU behaviour.
 
-### Results
+### Results — M32a (executed; source: committed `M32a.ipynb` outputs)
+**Scope of the evidence.** The notebook ran over several kernel sessions. The committed outputs show the 4.3 checks, the full
+training logs and test tables of LIN seed 2 (resumed from its epoch-3 checkpoint) and SHR seed 2, and the summary table 6.1,
+which reads all six `results.json`. Seeds 0–1 printed only "all outputs exist — skip" in the final session, so their per-epoch
+logs are not in the notebook.
+
+**Checks (4.3), final run.** All 9 passed (`M32a CHECKS OK`). LOCKED vs M18: max |Δθ| 2.00e-5 (= 2 × lr), 99.720% identical,
+relative θ-gradient difference 7.04e-3, and the largest |grad| among differing entries is 4.69e-4 of the maximum. Loss parts
+for M18, LIN and SHR are identical on the check batch (loss 0.5845).
+
+**Video AUC, FF++ test (6.1, mean ± std over seeds 0–2; orientation only, the decision is M32b's):**
+
+| Model | seen | NT | FSh (unseen) | DFD | UADFV |
+|---|---|---|---|---|---|
+| Arch4C (M18) | 96.85 ± 0.11 | 89.42 ± 0.19 | 92.00 ± 0.96 | 96.65 ± 0.10 | 99.26 ± 0.33 |
+| M32-LIN | 96.92 ± 0.22 | 89.60 ± 0.84 | 90.47 ± 1.95 | 96.82 ± 0.36 | 99.78 ± 0.10 |
+| M32-SHR | 96.81 ± 0.11 | 89.17 ± 0.51 | 92.00 ± 1.22 | 96.60 ± 0.27 | 99.18 ± 0.32 |
+| λ=∞ (M20) | 96.31 ± 0.14 | 87.51 ± 0.37 | 90.73 ± 1.77 | 96.36 ± 0.32 | 99.43 ± 0.05 |
+| Arch1 (M20) | 96.07 ± 0.46 | 86.45 ± 1.24 | 92.08 ± 0.76 | 96.48 ± 0.20 | 99.54 ± 0.18 |
+
+Per-seed NT: LIN 90.53 / 88.91 / 89.35; SHR 89.65 / 88.64 / 89.21; Arch4C 89.27 / 89.36 / 89.64.
+
+**Observations (descriptive, before the bootstrap):**
+- Both variants are within about 0.25 of Arch4C's mean NT AUC, and both stay above λ=∞ (87.51) and Arch1 (86.45) in every seed.
+  If M32b confirms this, neither component is necessary for the NT gain, which would then come from what the variants share
+  with Arch4C (the locked loss terms and training recipe), not from the fixed prototype direction or the per-generator scalars.
+- LIN seed 2: the learned direction ends at cos(v̂, w_exact) = 0.822 (cos with the EMA direction 0.92–0.99 during epochs
+  4–10), so v moves away from the prototype direction without changing the AUC. LIN's FSh is lower and more variable
+  (90.47 ± 1.95; seed 1 88.37).
+- SHR seed 2: the shared margin ends at m = −0.077 and ρ_s = −1.895 (LIN seed 2's per-generator ρ_g end between −2.15 and
+  −2.06). Video accuracy at 0.5 for SHR seed 2 is 91.71 on the seen set (LIN seed 2: 88.86), with similar AUC.
+- Training time ≈ 8.0 min per epoch for both variants.
+
+### Results — M32b
 _Pending execution._
