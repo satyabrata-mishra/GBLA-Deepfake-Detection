@@ -176,6 +176,23 @@ cross-dataset superiority are \emph{not} claimed.
 Details: Section~\ref{sec:postlock2}. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M30, EXP-M31).
 \end{minipage}}
 
+\medskip
+\noindent\fcolorbox{part}{nov}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-15 (EXP-M32 component ablations; architecture and locked recipe unchanged; new training runs were two ablation variants \(\times\) 3 seeds).}
+\begin{enumerate}[leftmargin=5mm]
+\item \textbf{Pre-registered (FF++ test NT video AUC, paired video bootstrap, \(B=1000\), seeds averaged):} fixed prototype direction replaced
+by a learned unit direction (M32-LIN): Arch4C\(-\)LIN \(=-0.18\,[-1.55,1.13]\); per-generator \((m_g,\rho_g)\) replaced by one shared pair (M32-SHR):
+Arch4C\(-\)SHR \(=+0.26\,[-0.11,0.70]\). \textbf{Neither component is shown to be necessary for NT AUC} (design choices with respect to AUC).
+\item \textbf{Secondary (pre-registered):} the \textbf{fixed prototype direction produces the in-domain calibration}: FF++ test ECE \(10.30\) vs \(18.38\)
+with a learned direction (\(\Delta=-8.08\,[-8.56,-6.87]\); \(\lambda{=}\infty\): \(17.10\)); LIN also loses FSh AUC (\(+1.53\,[0.32,2.82]\)). The shared pair costs
+\(1.34\) ECE points (\([-1.80,-0.62]\)) and nothing measurable on AUC.
+\item \textbf{Correction (exploratory, same bootstrap):} NT gain over \(\lambda{=}\infty\) \(=+1.91\,[-0.39,4.11]\), CI contains 0; over Arch1 \(+2.97\,[0.79,4.94]\).
+The seed-level figures (\(89.42{\pm}0.19\) vs \(87.51{\pm}0.37\)) omit test-set sampling: state the NT gain over \(\lambda{=}\infty\) as consistent across seeds but not significant.
+\item \textbf{Framing:} supported contributions are calibration (attributed to the fixed prototype direction) and seen-generator accuracy; the NT gain is significant vs Arch1 only.
+\end{enumerate}
+Details: Section~\ref{sec:postlock3}. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M32).
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage
@@ -754,6 +771,36 @@ for all models. A seed-2 rise in real-video false positives at 0.5 also occurs i
 \end{itemize}
 
 % =====================================================================
+\section{Post-lock Evaluation III (EXP-M32, amendment 2026-12-15)}\label{sec:postlock3}
+% =====================================================================
+Component ablations of the locked recipe; the locked Arch4C is unchanged. M32-LIN replaces the fixed prototype direction
+\(w=\mathrm{norm}(c_f-c_r)\) by a learned unit direction (\(P=103{,}426\)); M32-SHR replaces the four \((m_g,\rho_g)\) by one shared pair (\(P=102{,}402\)).
+Standard fold, seeds 0--2 (M32a); analysis in M32b. Arch4C, \(\lambda{=}\infty\) and Arch1 predictions from M28a.
+
+\begin{table}[H]\centering\small
+\caption{Component ablations (M32a--M32b). Video AUC, mean\(\pm\)std over seeds 0--2; ECE = raw video ECE on FF++ test (15 bins, seed mean).}\label{tab:abl32}
+\begin{tabular}{lcccccc}
+\toprule
+ & seen & NT & FSh & DFD & UADFV & ECE \\
+\midrule
+Arch4C & \(96.85{\pm}0.11\) & \(89.42{\pm}0.19\) & \(92.01{\pm}0.96\) & \(96.65{\pm}0.10\) & \(99.26{\pm}0.33\) & \(\mathbf{10.30}\) \\
+M32-LIN & \(96.92{\pm}0.22\) & \(89.60{\pm}0.84\) & \(90.47{\pm}1.95\) & \(96.82{\pm}0.36\) & \(99.78{\pm}0.10\) & \(18.38\) \\
+M32-SHR & \(96.81{\pm}0.11\) & \(89.16{\pm}0.51\) & \(91.99{\pm}1.22\) & \(96.60{\pm}0.27\) & \(99.18{\pm}0.32\) & \(11.64\) \\
+\(\lambda{=}\infty\) & \(96.31{\pm}0.14\) & \(87.51{\pm}0.37\) & \(90.73{\pm}1.77\) & \(96.36{\pm}0.32\) & \(99.43{\pm}0.05\) & \(17.10\) \\
+Arch1 & \(96.07{\pm}0.46\) & \(86.45{\pm}1.24\) & \(92.08{\pm}0.76\) & \(96.48{\pm}0.20\) & \(99.54{\pm}0.18\) & \(20.05\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{Pre-registered rule} (NT, paired video bootstrap, \(B=1000\)): Arch4C\(-\)LIN \(=-0.18\,[-1.55,1.13]\); Arch4C\(-\)SHR \(=+0.26\,[-0.11,0.70]\).
+\textbf{Neither component is shown to be necessary.}
+\item \textbf{Secondary:} ECE \(\Delta\) \(-8.08\,[-8.56,-6.87]\) vs LIN and \(-1.34\,[-1.80,-0.62]\) vs SHR; FSh \(\Delta\) \(+1.53\,[0.32,2.82]\) vs LIN.
+Seen, DFD and UADFV CIs contain 0.
+\item \textbf{Exploratory} (not pre-registered), NT vs baselines: Arch4C\(-\lambda{=}\infty=+1.91\,[-0.39,4.11]\); Arch4C\(-\)Arch1 \(=+2.97\,[0.79,4.94]\);
+LIN\(-\lambda{=}\infty=+2.09\,[0.22,4.19]\); SHR\(-\lambda{=}\infty=+1.66\,[-0.66,3.87]\). LIN's learned direction ends at \(\cos(\hat v,w_{\mathrm{exact}})=0.80\)--\(0.87\).
+\end{itemize}
+
+% =====================================================================
 \section{Research Contributions and Novelty}\label{sec:novelty}
 % =====================================================================
 
@@ -807,6 +854,8 @@ negligible effect, and the earlier miscalibration came from the EMA prototypes.
 \item \textit{Amendment 2026-12-14:} LOGO and label smoothing are now done (Section~\ref{sec:postlock2}). Under LOGO, Arch4C is at parity with
 the baselines (held-out NT \(61.3\), not better); its calibration is comparable to LS + post-hoc TS. PEFT (LoRA/adapter/VPT) baselines,
 DFDC and c40 remain open.
+\item \textit{Amendment 2026-12-15:} even in-domain, the NT gain over \(\lambda{=}\infty\) has a test-set bootstrap CI that contains 0
+(\(+1.91\,[-0.39,4.11]\), Section~\ref{sec:postlock3}); against Arch1 it excludes 0.
 \end{itemize}
 
 % =====================================================================
@@ -844,6 +893,11 @@ Open items: label-smoothing baseline, LOGO for Arch4C, PEFT Pareto comparison.
 claims are \emph{not} supported: calibration is comparable to LS + post-hoc TS, and unseen-generator AUC is at parity. LOGO strengthens the
 in-domain claim (seen-generator advantage on all five training sets). Defensible paper framing: in-domain accuracy and calibration at
 \(P=102{,}402\); not cross-generator or cross-dataset superiority. Open items: PEFT Pareto comparison; DFDC/c40 (data not available).
+
+\textbf{Amendment 2026-12-15.} Component ablations (EXP-M32, Section~\ref{sec:postlock3}): neither the fixed prototype direction nor the per-generator
+scalars is necessary for NT AUC, but the fixed prototype direction produces the in-domain calibration (ECE \(10.30\) vs \(18.38\)). The NT gain over
+\(\lambda{=}\infty\) is not significant at the test-set level (\(+1.91\,[-0.39,4.11]\)); over Arch1 it is (\(+2.97\,[0.79,4.94]\)). Defensible framing:
+calibration attributed to the prototype head, and seen-generator accuracy, at \(P=102{,}402\).
 
 % =====================================================================
 \section*{Appendix A --- Symbol Table}

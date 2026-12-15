@@ -24,6 +24,16 @@ Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_ta
 > | Calibration vs label smoothing | Qualified: better than raw LS; comparable to LS + post-hoc TS (pre-registered rule failed narrowly, 14.42 vs 14.20) |
 > | Held-out calibration under LOGO | Exploratory only: lower mean ECE (16.0 vs 18.8 / 19.4) but fold-dependent |
 > | Unseen-generator behaviour explained by the head/loss | **No.** An unseen NT lands on the real side for all three models (t ≈ 0.1); the pattern comes from the feature space |
+>
+> **Amendment 2026-12-15 — after EXP-M32 (component ablations):**
+>
+> | Claim | Status |
+> |---|---|
+> | In-domain NT gain (row 1 of the 2026-12-11 table) | **Qualified.** Paired video bootstrap: +1.91 [−0.39, 4.11] vs λ=∞ (CI contains 0), +2.97 [0.79, 4.94] vs Arch1. Consistent across seeds, significant vs Arch1 only |
+> | The prototype head produces the NT gain | **Not shown.** A learned direction gives the same NT AUC (Δ −0.18 [−1.55, 1.13]) |
+> | Per-generator private scalars produce the NT gain | **Not shown.** One shared pair gives the same NT AUC (Δ +0.26 [−0.11, 0.70]) |
+> | The prototype head produces the calibration | **Supported (pre-registered secondary metric).** Learned direction: FF++ test ECE 18.38 vs 10.30 (Δ −8.08 [−8.56, −6.87]) |
+> | Per-generator scalars help calibration | Small: ECE 11.64 vs 10.30 (Δ −1.34 [−1.80, −0.62]); no AUC effect |
 
 ---
 

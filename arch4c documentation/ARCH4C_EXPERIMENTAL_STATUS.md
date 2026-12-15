@@ -4,7 +4,7 @@
 
 Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF),
 `M23b`–`M27b` (external datasets), `M28a`/`M28b`/`M28c`/`M29` (post-lock evaluation), `M30a`–`M30c` (label smoothing),
-`M31a`–`M31c` (LOGO); see `ARCH4C_EXPERIMENT_LOG.md`.
+`M31a`–`M31c` (LOGO), `M32a`–`M32b` (component ablations); see `ARCH4C_EXPERIMENT_LOG.md`.
 
 > **Amendment 2026-12-11.** Every reported Arch4C number now uses the **exact** training-set prototypes (EXP-M29).
 > M18 reports FF++/DFD/UADFV with exact prototypes, but `last.pt` keeps the EMA prototypes, so M22b–M27b had scored the
@@ -30,6 +30,24 @@ Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22
 >
 > **Resulting framing:** Arch4C's supported contributions are in-domain accuracy (robust across training sets) and calibration.
 > Claims of cross-generator or cross-dataset superiority are not supported.
+
+> **Amendment 2026-12-15 (new §6g; EXP-M32 component ablations; architecture and locked recipe unchanged. New training runs: two
+> ablation variants of the locked recipe × 3 seeds, standard fold).**
+> 1. **Pre-registered (FF++ test NT video AUC, paired video bootstrap, B = 1000, seeds averaged):**
+>    - Fixed prototype direction replaced by a learned unit direction (M32-LIN): Arch4C − LIN = −0.18 [−1.55, 1.13].
+>    - Per-generator (m_g, ρ_g) replaced by one shared pair (M32-SHR): Arch4C − SHR = +0.26 [−0.11, 0.70].
+>    - **Neither component is shown to be necessary for the NT AUC**; both are design choices with respect to AUC.
+> 2. **Secondary (pre-registered, not part of the rule):**
+>    - **The fixed prototype direction produces Arch4C's in-domain calibration.** FF++ test ECE is 10.30 for Arch4C and 18.38
+>      with a learned direction (Δ −8.08 [−8.56, −6.87]), the level of λ=∞ (17.10). LIN also loses FSh AUC (Δ +1.53 [0.32, 2.82]).
+>    - The shared pair costs a little calibration (ECE 11.64; Δ −1.34 [−1.80, −0.62]) and nothing measurable on AUC.
+> 3. **Correction to the NT-gain statement (exploratory; same video bootstrap, not pre-registered for this comparison):**
+>    - Arch4C − λ=∞ on NT = +1.91 [−0.39, 4.11]; the CI contains 0. Arch4C − Arch1 = +2.97 [0.79, 4.94].
+>    - The seed-level figures (89.42 ± 0.19 vs 87.51 ± 0.37) do not include test-set sampling. The NT gain over λ=∞ is
+>      therefore stated as *consistent across seeds, with a test-set CI that includes 0*; it is significant only against Arch1.
+>
+> **Resulting framing:** the supported contributions are calibration (now attributed to the fixed prototype direction) and
+> seen-generator accuracy (higher on all five LOGO training sets, CIs exclude 0). The NT gain is significant against Arch1 only.
 
 ---
 
@@ -232,6 +250,31 @@ std over seeds 0–2, Arch4C exact head.
 
 ---
 
+## 6g. Component ablations (EXP-M32)
+
+Source: `M32a` (training, 2 variants × seeds 0–2, standard fold), `M32b` (analysis). M32-LIN replaces the fixed prototype
+direction w = norm(c_f − c_r) by a learned unit direction (deployed P = 103,426); M32-SHR replaces the four (m_g, ρ_g) by one
+shared pair (P = 102,402). Arch4C, λ=∞ and Arch1 predictions from M28a. FF++ test video AUC (DFD, UADFV: video AUC), mean ±
+std over seeds 0–2; ECE = raw video ECE on FF++ test, 15 bins, seed mean.
+
+| model | seen | NT | FSh | DFD | UADFV | ECE |
+|---|---|---|---|---|---|---|
+| Arch4C | 96.85±0.11 | 89.42±0.19 | 92.01±0.96 | 96.65±0.10 | 99.26±0.33 | **10.30** |
+| M32-LIN | 96.92±0.22 | 89.60±0.84 | 90.47±1.95 | 96.82±0.36 | 99.78±0.10 | 18.38 |
+| M32-SHR | 96.81±0.11 | 89.16±0.51 | 91.99±1.22 | 96.60±0.27 | 99.18±0.32 | 11.64 |
+| λ=∞ | 96.31±0.14 | 87.51±0.37 | 90.73±1.77 | 96.36±0.32 | 99.43±0.05 | 17.10 |
+| Arch1 | 96.07±0.46 | 86.45±1.24 | 92.08±0.76 | 96.48±0.20 | 99.54±0.18 | 20.05 |
+
+- **Pre-registered rule** (NT, paired video bootstrap, B = 1000): Arch4C − LIN = −0.18 [−1.55, 1.13]; Arch4C − SHR = +0.26
+  [−0.11, 0.70]. **Neither component is shown to be necessary.**
+- Secondary: ECE Δ (Arch4C − variant) −8.08 [−8.56, −6.87] vs LIN and −1.34 [−1.80, −0.62] vs SHR; FSh Δ +1.53 [0.32, 2.82]
+  vs LIN. Seen, DFD and UADFV CIs contain 0 (SHR UADFV lower bound 0.00).
+- Exploratory, NT vs baselines: Arch4C − λ=∞ +1.91 [−0.39, 4.11]; Arch4C − Arch1 +2.97 [0.79, 4.94]; LIN − λ=∞ +2.09
+  [0.22, 4.19]; SHR − λ=∞ +1.66 [−0.66, 3.87].
+- LIN's learned direction ends at cos(v̂, w_exact) = 0.80–0.87. SHR's shared pair ends at m ≈ −0.077, ρ_s ≈ −1.89.
+
+---
+
 ## 7. Metrics availability matrix
 
 | Metric | FF++ / DFD / UADFV (M18–M21) | Celeb-DF (M22b) |
@@ -259,7 +302,8 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 > - **a. Cross-dataset:** Arch4C is on par, not superior (§6b); it is significantly worse on Celeb-DF, FakeAVCeleb and OpenForensics.
 > - **b. Model selection touched test data:** the M15c/M16/M17 loss-selection gates used FF++ **test** NT and DFD.
 > - **c. NT is a seen generator:** the NT gain is in-domain. *Update 2026-12-14:* under LOGO (EXP-M31) Arch4C has parity with the
->   baselines, and held-out NT (61.3) is not better than λ=∞ (63.8) or Arch1 (62.9). See §6f.
+>   baselines, and held-out NT (61.3) is not better than λ=∞ (63.8) or Arch1 (62.9). See §6f. *Update 2026-12-15:* even in-domain,
+  the NT gain over λ=∞ has a test-set CI that contains 0 (+1.91 [−0.39, 4.11], EXP-M32, §6g); against Arch1 it excludes 0.
 > - **d. M18 has no training logs in the notebook** (it shows "results exist — skip"); per-epoch history is in `last.pt`.
 > - **e. M25b bug:** the per-category / per-ethnicity FakeAVCeleb export failed (`ValueError: Index contains duplicate entries`), so those tables don't exist.
 > - **f. OpenForensics:** images where no face was found (1,724) are excluded (largest-face protocol).
@@ -291,6 +335,7 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 - [ ] Fix the M25b category/ethnicity export and re-run it on CPU from the existing (exact-head) predictions.
 - [x] Label-smoothing baseline (feedback point 3). *(EXP-M30: pre-registered claim not supported, so Arch4C is comparable to LS + post-hoc TS.)*
 - [x] LOGO for Arch4C (feedback point 5). *(EXP-M31: parity with λ=∞ / Arch1; claim not supported.)*
+- [x] Component attribution (prototype head, per-generator scalars). *(EXP-M32: neither necessary for NT AUC; the prototype direction gives the calibration.)*
 - [ ] PEFT Pareto study (LoRA / adapter / VPT) — needs training.
 - [ ] Literature comparison table with verified citations and matched protocols.
 - [ ] Confirm local sync of `runs/m22b/` and `celebdf_*.csv` into the working tree for archival.

@@ -134,6 +134,23 @@ cross-dataset superiority are \emph{not} claimed.
 Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M30, EXP-M31).
 \end{minipage}}
 
+\medskip
+\noindent\fcolorbox{red!55!black}{yellow!7}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-15 (EXP-M32 component ablations; architecture and locked recipe unchanged; new training runs were two ablation variants \(\times\) 3 seeds).}
+\begin{itemize}[leftmargin=4mm,itemsep=1pt,topsep=2pt]
+\item \textbf{Pre-registered (FF++ test NT video AUC, paired video bootstrap, \(B=1000\), seeds averaged):} fixed prototype direction replaced
+by a learned unit direction (M32-LIN): Arch4C\(-\)LIN \(=-0.18\,[-1.55,1.13]\); per-generator \((m_g,\rho_g)\) replaced by one shared pair (M32-SHR):
+Arch4C\(-\)SHR \(=+0.26\,[-0.11,0.70]\). \textbf{Neither component is shown to be necessary for NT AUC} (design choices with respect to AUC).
+\item \textbf{Secondary (pre-registered):} the \textbf{fixed prototype direction produces the in-domain calibration}: FF++ test ECE \(10.30\) vs \(18.38\)
+with a learned direction (\(\Delta=-8.08\,[-8.56,-6.87]\); \(\lambda{=}\infty\): \(17.10\)); LIN also loses FSh AUC (\(+1.53\,[0.32,2.82]\)). The shared pair costs
+\(1.34\) ECE points (\([-1.80,-0.62]\)) and nothing measurable on AUC.
+\item \textbf{Correction (exploratory, same bootstrap):} NT gain over \(\lambda{=}\infty\) \(=+1.91\,[-0.39,4.11]\), CI contains 0; over Arch1 \(+2.97\,[0.79,4.94]\).
+The seed-level figures (\(89.42{\pm}0.19\) vs \(87.51{\pm}0.37\)) omit test-set sampling: state the NT gain over \(\lambda{=}\infty\) as consistent across seeds but not significant.
+\item \textbf{Framing:} supported contributions are calibration (attributed to the fixed prototype direction) and seen-generator accuracy; the NT gain is significant vs Arch1 only.
+\end{itemize}
+Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M32).
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage

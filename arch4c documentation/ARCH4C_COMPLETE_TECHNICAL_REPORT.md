@@ -38,6 +38,26 @@
 >
 > Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6e–§6f; records: `ARCH4C_EXPERIMENT_LOG.md` (EXP-M30, EXP-M31).
 
+> **Amendment 2026-12-15 (EXP-M32 component ablations; architecture and locked recipe unchanged. New training runs: two
+> ablation variants of the locked recipe × 3 seeds, standard fold).**
+> 1. **Pre-registered (FF++ test NT video AUC, paired video bootstrap, B = 1000, seeds averaged):**
+>    - Fixed prototype direction replaced by a learned unit direction (M32-LIN): Arch4C − LIN = −0.18 [−1.55, 1.13].
+>    - Per-generator (m_g, ρ_g) replaced by one shared pair (M32-SHR): Arch4C − SHR = +0.26 [−0.11, 0.70].
+>    - **Neither component is shown to be necessary for the NT AUC**; both are design choices with respect to AUC.
+> 2. **Secondary (pre-registered, not part of the rule):**
+>    - **The fixed prototype direction produces Arch4C's in-domain calibration.** FF++ test ECE is 10.30 for Arch4C and 18.38
+>      with a learned direction (Δ −8.08 [−8.56, −6.87]), the level of λ=∞ (17.10). LIN also loses FSh AUC (Δ +1.53 [0.32, 2.82]).
+>    - The shared pair costs a little calibration (ECE 11.64; Δ −1.34 [−1.80, −0.62]) and nothing measurable on AUC.
+> 3. **Correction to the NT-gain statement (exploratory; same video bootstrap, not pre-registered for this comparison):**
+>    - Arch4C − λ=∞ on NT = +1.91 [−0.39, 4.11]; the CI contains 0. Arch4C − Arch1 = +2.97 [0.79, 4.94].
+>    - The seed-level figures (89.42 ± 0.19 vs 87.51 ± 0.37) do not include test-set sampling. The NT gain over λ=∞ is
+>      therefore stated as *consistent across seeds, with a test-set CI that includes 0*; it is significant only against Arch1.
+>
+> **Resulting framing:** the supported contributions are calibration (now attributed to the fixed prototype direction) and
+> seen-generator accuracy (higher on all five LOGO training sets, CIs exclude 0). The NT gain is significant against Arch1 only.
+>
+> Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6g; record: `ARCH4C_EXPERIMENT_LOG.md` (EXP-M32).
+
 ---
 
 ## 0. Repository investigation summary
@@ -393,6 +413,9 @@ See `ARCH4C_EXPERIMENTAL_STATUS.md` for full tables.
 
 **Headline (n=3, video AUC):** Arch4C seen **96.85±0.11**, NT **89.42±0.19**, FSh **92.00±0.96**, DFD **96.65±0.10**, UADFV **99.26±0.33**.
 
+> *Amendment 2026-12-15 (EXP-M32):* with a paired video bootstrap the NT difference is +1.91 [−0.39, 4.11] vs λ=∞ (CI contains 0)
+> and +2.97 [0.79, 4.94] vs Arch1. Neither the fixed prototype direction nor the per-generator scalars is necessary for NT AUC.
+
 **Loss ablation:** PSC_BGTC best on NT/DFD among L0/PSC/BGTC/joint.
 
 **Celeb-DF (M22b, full set):** Arch4C trails λ=∞/Arch1 on AUC with n=2 seeds; high precision / lower recall@0.5 — calibration story. **Not** yet a locked paper number without seed0 + protocol note.
@@ -466,6 +489,7 @@ Do **not** claim ablations completed unless rows exist in artifacts.
 - FSh gains not robustly better than Arch1.
   *Amendment 2026-12-14:* LOGO over all five generators (EXP-M31) puts Arch4C at parity with λ=∞ and Arch1 on unseen
   generators. Cross-generator generalisation is not a contribution.
+- *Amendment 2026-12-15:* the NT gain over λ=∞ is not significant at the test-set level (+1.91 [−0.39, 4.11], EXP-M32).
 
 **Optimization**
 

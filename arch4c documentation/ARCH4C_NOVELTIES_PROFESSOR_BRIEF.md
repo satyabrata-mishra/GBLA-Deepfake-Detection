@@ -23,6 +23,14 @@
 >   advantage holds on all five training sets (+0.9 to +1.1, CIs exclude 0). An unseen NT lands on the real side for every model.
 > - Net: the contribution is in-domain accuracy plus calibration, not cross-generator or cross-dataset generalisation.
 
+> **Amendment 2026-12-15 (EXP-M32 component ablations).**
+> - Item 1 (private scalars): replacing the four (m_g, ρ_g) by one shared pair leaves NT AUC unchanged (Δ +0.26 [−0.11, 0.70]) and
+>   costs 1.34 ECE points. The per-generator structure is a design choice, not the source of the NT result.
+> - Prototype head: a learned direction gives the same NT AUC (Δ −0.18 [−1.55, 1.13]) but loses the calibration (FF++ test ECE
+>   18.38 vs 10.30, CI far below 0). The fixed prototype direction is what makes Arch4C well calibrated.
+> - The NT gain over λ=∞ has a test-set CI that contains 0 (+1.91 [−0.39, 4.11]); against Arch1 it is significant (+2.97 [0.79, 4.94]).
+> - Net: calibration, attributed to the prototype head, is the best-supported contribution.
+
 ---
 
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  

@@ -20,7 +20,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2a | Gradient analysis of ρ_g | **Done (EXP-M28 R7)**: gradients verified; H1 holds, H2 fails; ρ_g spread ≤ 0.09, negligible at deployment | EXP-M28 |
 | 2b | Derive PSC or drop it | Decided: keep, disclose. Current linear form m = αρ is not derivable from the equal-logit-margin condition (which gives m·e^(−ρ) = const). Ablation PSC_BGTC vs BGTC is within ~1 std (NT 89.42±0.19 vs 89.20±0.49). | Manuscript disclosure |
 | 2c | Geometry study (w, per-generator scalars vs CLIP space) | **Done (EXP-M28 R8)** | EXP-M28 |
-| 2d | Component attribution of the in-domain gain (prototype head, per-generator private scalars); follows from points 2b/2c | Pre-registered as EXP-M32 (2026-12-14) | EXP-M32 |
+| 2d | Component attribution of the in-domain gain (prototype head, per-generator private scalars); follows from points 2b/2c | **Done (EXP-M32)**: neither component is shown to be necessary for NT AUC (both CIs contain 0). The fixed prototype direction is what gives the calibration: removing it raises FF++ test ECE 10.30 → 18.38 [Δ −8.08, CI −8.56 to −6.87]. Exploratory: Arch4C − λ=∞ on NT is +1.91 [−0.39, 4.11] under the video bootstrap | EXP-M32 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
 | 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; **LOGO done (EXP-M31)**: Arch4C has parity with the baselines on unseen generators (Δ −0.10 [−1.24, 1.02] vs λ=∞, −0.65 [−1.73, 0.50] vs Arch1), so the pre-registered claim is not supported. The seen-generator advantage holds on all 5 training sets (+0.9 to +1.1, CIs exclude 0). PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
@@ -725,7 +725,7 @@ loss neither helps nor harms it.
 | Experiment ID | EXP-M32 (ablation of the locked recipe: one component removed per variant; the locked Arch4C itself is unchanged) |
 | Notebooks | `M32a.ipynb` (GPU: 2 variants × 3 seeds, standard fold), `M32b.ipynb` (CPU: paired bootstrap and decision; to be built after M32a runs) |
 | Date pre-registered | 2026-12-14 (approved by the user as drafted, before any notebook was built) |
-| Execution status | M32a executed on CDAC (6/6 runs complete; outputs committed 2026-12-15). M32b built 2026-12-15, not executed |
+| Execution status | M32a executed (6/6 runs). M32b executed 2026-12-15 (outputs analysed from the committed notebook). **Complete.** |
 
 ### Objective
 The claim that survives EXP-M28–M31 is the in-domain gain (FF++ test NT 89.42 ± 0.19, against 87.51 for λ=∞ and 86.45 for
@@ -803,5 +803,66 @@ Per-seed NT: LIN 90.53 / 88.91 / 89.35; SHR 89.65 / 88.64 / 89.21; Arch4C 89.27 
   −2.06). Video accuracy at 0.5 for SHR seed 2 is 91.71 on the seen set (LIN seed 2: 88.86), with similar AUC.
 - Training time ≈ 8.0 min per epoch for both variants.
 
-### Results — M32b
-_Pending execution._
+### Results — M32b (executed; source: committed `M32b.ipynb` outputs)
+**Inputs and reproduction.** 45 prediction files. FF++ test 26,880 frames / 840 videos; DFD 109,454 frames / 3,431 videos
+(363 real, 3,068 fake); UADFV 3,136 frames / 98 videos. All runs share the same units and frame counts. AUCs recomputed from
+the predictions match every run's `results.json`: FF++ max |Δ| 0.005, DFD/UADFV max |Δ| 0.005. Bootstrap point estimates equal
+the section-3 values.
+
+**R1. Pre-registered decision (FF++ test NT video AUC, paired video bootstrap, B = 1000, seeds averaged).**
+
+| Component removed | Arch4C NT | Variant NT | Δ (Arch4C − variant) | 95% CI | Replicates ≤ 0 | Contributes |
+|---|---|---|---|---|---|---|
+| Prototype direction → learned v (LIN) | 89.42 | 89.60 | −0.18 | [−1.55, 1.13] | 0.622 | no |
+| Per-generator (m_g, ρ_g) → shared (SHR) | 89.42 | 89.16 | +0.26 | [−0.11, 0.70] | 0.091 | no |
+
+**Verdict: neither component is shown to be necessary for the NT result.** Under the pre-registered rule both are design
+choices. SHR is closer to the threshold (Δ +0.26, 9.1% of replicates ≤ 0) but its CI contains 0.
+
+**R2. Secondary metrics (pre-registered, not part of the rule; same replicates).**
+
+| Comparison | ECE (FF++ test) | seen AUC | FSh AUC | DFD AUC | UADFV AUC |
+|---|---|---|---|---|---|
+| Arch4C − LIN | **−8.08 [−8.56, −6.87]** (10.30 vs 18.38) | −0.07 [−0.46, 0.30] | **+1.53 [0.32, 2.82]** | −0.17 [−0.36, 0.03] | −0.51 [−1.87, 0.03] |
+| Arch4C − SHR | **−1.34 [−1.80, −0.62]** (10.30 vs 11.64) | +0.04 [−0.06, 0.16] | +0.01 [−0.33, 0.34] | +0.05 [−0.01, 0.11] | +0.08 [0.00, 0.36] |
+
+Raw video ECE on FF++ test (seed mean): Arch4C 10.30, LIN 18.38, SHR 11.64, λ=∞ 17.10, Arch1 20.05. The Arch4C, λ=∞ and Arch1
+values equal EXP-M28c R6 "clean" (10.3 / 17.1 / 20.1). The UADFV CI for SHR has lower bound 0.00 (printed as not excluding 0).
+
+**R3. Exploratory, not pre-registered: NT against the reference baselines (same replicates).**
+
+| Comparison | Δ NT | 95% CI | CI excludes 0 |
+|---|---|---|---|
+| Arch4C − λ=∞ | +1.91 | [−0.39, 4.11] | no |
+| Arch4C − Arch1 | +2.97 | [0.79, 4.94] | yes |
+| LIN − λ=∞ | +2.09 | [0.22, 4.19] | yes |
+| LIN − Arch1 | +3.15 | [1.57, 4.95] | yes |
+| SHR − λ=∞ | +1.66 | [−0.66, 3.87] | no |
+| SHR − Arch1 | +2.71 | [0.49, 4.72] | yes |
+
+**R4. Exploratory diagnostics (from `results.json`).**
+- LIN: cos(v̂, w_exact) at the end is 0.870 / 0.800 / 0.822 (seeds 0–2). cos(v̂, w_EMA) starts at 0.66–0.92 after epoch 1 and is
+  0.92–0.99 afterwards. Final b −0.18 to −0.19, deployed ρ −2.08 to −2.13; per-generator ρ_g −2.02 to −2.15; m_NT 0.067–0.071,
+  the largest margin in every seed.
+- SHR: shared m −0.075 to −0.079, ρ_s −1.879 to −1.908 (deployed ρ equals ρ_s to 3 decimals); b −0.19 to −0.20. The shared
+  temperature e^ρ is about 0.15, against about 0.12 for the per-generator temperatures in LIN.
+
+### Conclusions (EXP-M32)
+1. **Pre-registered result: neither the fixed prototype direction nor the per-generator private scalars is shown to be
+   necessary for Arch4C's FF++ NT AUC.** Both are reported as design choices with respect to AUC. What all three models
+   share (locked loss L0 + PSC + BGTC, LN tuning, round-robin training) is what remains as the candidate source of the NT
+   result; EXP-M32 did not test it.
+2. **The fixed prototype direction is what produces Arch4C's in-domain calibration.** With a learned direction, FF++ test
+   ECE is 18.38, the same level as λ=∞ (17.10), against 10.30 for Arch4C; the CI is far below 0. Removing it also lowers FSh
+   (unseen) AUC by 1.53 [0.32, 2.82] and doubles its seed spread. This is a pre-registered secondary metric, so it is
+   reported as attribution evidence, not as a decision.
+3. Per-generator scalars add a small calibration benefit (ECE −1.34, CI below 0) and nothing measurable on AUC.
+4. **Correction to how the NT gain is stated (exploratory, R3).** Earlier documents state the NT gain from seed means
+   (89.42 ± 0.19 vs 87.51 ± 0.37 for λ=∞). The seed spread does not include test-set sampling. Under the paired video
+   bootstrap, which resamples the 140 real and 140 NT test videos, Arch4C − λ=∞ is +1.91 with a CI that contains 0 [−0.39,
+   4.11]; only the gap to Arch1 has a CI above 0 (+2.97 [0.79, 4.94]). This bootstrap was not pre-registered, but it is the
+   same procedure used for every pre-registered decision since EXP-M28. The NT claim against λ=∞ should therefore be stated
+   as a consistent seed-level gain whose test-set CI includes 0, not as significant. The documents (README, technical report,
+   status report, contributions, professor brief, journal methodology and PDFs) still state it without this qualification
+   and need a sync once approved.
+5. The locked Arch4C is not changed by these results.
