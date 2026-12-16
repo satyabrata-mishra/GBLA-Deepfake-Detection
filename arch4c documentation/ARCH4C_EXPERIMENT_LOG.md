@@ -23,7 +23,7 @@ answered with analysis and evaluation only. PSC is kept as an empirical term and
 | 2d | Component attribution of the in-domain gain (prototype head, per-generator private scalars); follows from points 2b/2c | **Done (EXP-M32)**: neither component is shown to be necessary for NT AUC (both CIs contain 0). The fixed prototype direction is what gives the calibration: removing it raises FF++ test ECE 10.30 → 18.38 [Δ −8.08, CI −8.56 to −6.87]. Exploratory: Arch4C − λ=∞ on NT is +1.91 [−0.39, 4.11] under the video bootstrap | EXP-M32 |
 | 3 | Calibration as headline: ECE, Brier, FF++-chosen threshold, calibration under perturbation; compare vs post-hoc temperature scaling and label smoothing | **Analysed (EXP-M28 → M28c)**: on the reported exact head Arch4C has the lowest mean external ECE/Brier/NLL and best in-domain ECE, but pre-registered headline rule fails (4/8). Reported as qualified analysis. **Label smoothing done (EXP-M30)**: Arch4C raw beats raw LS (ε 0.1/0.2) and on FF++ test; pre-registered claim fails narrowly (LS 0.2 + video TS: external ECE 14.20 vs 14.42) → report as comparable to LS + post-hoc TS | EXP-M28, EXP-M28c, EXP-M30 |
 | 4 | Feature → (m, ρ) map at test time | **Not pursued** — architecture change (future work) | — |
-| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; **LOGO done (EXP-M31)**: Arch4C has parity with the baselines on unseen generators (Δ −0.10 [−1.24, 1.02] vs λ=∞, −0.65 [−1.73, 0.50] vs Arch1), so the pre-registered claim is not supported. The seen-generator advantage holds on all 5 training sets (+0.9 to +1.1, CIs exclude 0). PEFT Pareto pending | EXP-M28 (CIs), EXP-M31 |
+| 5 | Stronger evaluation: DFDC, LOGO primary, c23/c40, Pareto vs LoRA/adapters/VPT, seeds + CIs | Partly: bootstrap CIs in EXP-M28. DFDC / c40 data not on CDAC per repo; **LOGO done (EXP-M31)**: Arch4C has parity with the baselines on unseen generators (Δ −0.10 [−1.24, 1.02] vs λ=∞, −0.65 [−1.73, 0.50] vs Arch1), so the pre-registered claim is not supported. The seen-generator advantage holds on all 5 training sets (+0.9 to +1.1, CIs exclude 0). PEFT Pareto **done (EXP-M33)**: at ~100k parameters Arch4C is better calibrated than LoRA, adapters and VPT-deep (C1 supported; ECE Δ −1.69 to −6.34, all CIs below 0) and at parity on seen-generator AUC (C2 not supported; LoRA −0.61 [−1.34, 0.11]) | EXP-M28 (CIs), EXP-M31, EXP-M33 |
 
 ---
 
@@ -714,7 +714,7 @@ loss neither helps nor harms it.
    - held-out calibration is better on average, though fold-dependent;
    - the unseen-generator pattern is a property of the feature space shared by all three models.
 5. The seed-2 threshold shift also appears in λ=∞, so it is a seed effect, not an Arch4C defect.
-6. Feedback point 5 (LOGO part) is answered. DFDC/c40 (data not available) and the PEFT Pareto study remain open.
+6. Feedback point 5 (LOGO part) is answered. DFDC/c40 (data not available) and the PEFT Pareto study remain open. *(PEFT Pareto pre-registered 2026-12-15 as EXP-M33; completed 2026-12-16, see EXP-M33 Results.)*
 
 ---
 
@@ -866,3 +866,195 @@ values equal EXP-M28c R6 "clean" (10.3 / 17.1 / 20.1). The UADFV CI for SHR has 
    status report, contributions, professor brief, journal methodology and PDFs) still state it without this qualification
    and need a sync once approved.
 5. The locked Arch4C is not changed by these results.
+
+---
+
+## EXP-M33 — PEFT Pareto study: Arch4C vs LoRA, adapters and VPT-deep at matched parameter budgets
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M33 (new baselines; the locked Arch4C is unchanged and not retrained) |
+| Notebooks | `M33a.ipynb` (GPU: training + FF++/DFD/UADFV predictions), `M33b.ipynb` (CPU: paired bootstrap, decision, Pareto plot; built after M33a runs). External-dataset scoring of the ~100k runs is optional and would be a separate notebook. |
+| Date pre-registered | 2026-12-15 (design answers approved by the user before any notebook was built) |
+| Execution status | **Complete.** M33a built 2026-12-15, executed 2026-12-16 (15/15 runs); M33b built and executed 2026-12-16 |
+| Feedback point | 5 (Pareto vs LoRA / adapters / VPT) |
+
+### Objective
+Place Arch4C (deployed P = 102,402) against the standard parameter-efficient fine-tuning families at matched budgets, on the
+two claims that survive EXP-M28–M32: in-domain calibration and seen-generator accuracy.
+
+### Design (fixed before execution)
+All PEFT models use the **λ=∞ baseline recipe** (M20 code): frozen CLIP ViT-L/14 visual encoder (`force_quick_gelu`, `proj = None`),
+L2-normalised 1024-d CLS feature, linear head (2,050 parameters), loss CE + 0.1·align + 0.5·uniform, custom Adam, cosine LR
+3e-4 → 1e-5 with 1 warm-up epoch, 10 epochs, batch 128, round-robin sampler (900 steps), standard fold (train DF/F2F/FS/NT,
+FaceShifter unseen). **LayerNorms are frozen** (pure PEFT; LN tuning is already represented by λ=∞). No per-method
+learning-rate tuning (same protocol as every model in this project).
+
+| Method | Placement | Initialisation | ~100k (S) | ~400k (M) | ~1.6M (L) |
+|---|---|---|---|---|---|
+| **LoRA** | q and v projections of all 24 attention blocks (low-rank update of the packed in-projection) | A: Kaiming-uniform, B: 0 (identity at start); scale α/r = 1 | r = 1 | r = 4 | r = 16 |
+| **Adapter** | bias-free bottleneck after the MLP of all 24 blocks, h + U·GELU(D·h) | D: Kaiming-uniform, U: 0 (identity at start) | d = 2 | d = 8 | d = 32 |
+| **VPT-deep** | n learned prompt tokens inserted after CLS at every one of the 24 blocks (replaced per block, removed before pooling) | uniform ±√(6 / (3·14² + 1024)) | n = 4 | n = 16 | n = 64 |
+
+PEFT parameters are 98,304 / 393,216 / 1,572,864 for every method (exactly matched); with the head, P = **100,354 / 395,266 /
+1,574,914**. Reference points: Arch4C 102,402, λ=∞ 104,450, Arch1 104,450.
+
+**Runs (reduced grid):** S budget × 3 methods × seeds 0–2 (9 runs) + M and L budgets × 3 methods × seed 0 (6 runs) = **15 runs**,
+about 21 h, resumable. Seeding as M20 (`set_seed_all(seed)` before building the model, sampler seed = run seed). Each run saves
+FF++ test, DFD and UADFV frame predictions (prob, logit = l₁ − l₀).
+
+### Pre-registered decision rule (M33b; S budget, seeds averaged, paired video bootstrap B = 1000 on FF++ test)
+Comparators: Arch4C (M28a exact-head predictions, M18 checkpoints) vs each S-budget method.
+- **C1 (calibration):** "Arch4C is better calibrated than PEFT at a matched budget" only if FF++ test raw video ECE (15 bins,
+  all 840 videos, as M28c) of Arch4C is lower than that of **all three** methods and **all three** 95% CIs of
+  ECE(Arch4C) − ECE(method) are below 0.
+- **C2 (accuracy):** "Arch4C is more accurate on seen generators" only if seen-generator video AUC Δ = Arch4C − method > 0
+  with the CI above 0 for **all three** methods. If the CIs contain 0 the result is **parity**; any CI below 0 means Arch4C is
+  worse than that method.
+- C1 and C2 are decided separately.
+- Secondary (reported, not part of the rule): NT, FSh, DFD, UADFV AUC differences with CIs at S; λ=∞ shown for reference.
+- Descriptive (not tested): the Pareto plot of seen AUC and ECE against P (S, M, L at seed 0, plus S seed means), and whether
+  any method with P ≤ 102,402 dominates Arch4C on both axes.
+- Disclosures: Arch4C's loss was selected with FF++ test NT (M15c–M17); the PEFT methods use a softmax linear head and no
+  method-specific tuning; the M and L budgets have one seed.
+
+### Implementation notes (M33a, built 2026-12-15)
+- Built from the M20 cells (data, loader, loss, schedule, Adam, evaluation); the λ=∞ training step is M20's `train_step_gbla`
+  without private deltas. LoRA is a `torch.nn.utils.parametrize` parametrization of each block's packed `in_proj_weight`;
+  adapters wrap each block's MLP; VPT-deep uses forward pre-hooks on the 24 blocks and a forward hook on the transformer.
+- Checks before training (§4.2), per method at budget S: parameter counts, identity at initialisation (LoRA, adapter),
+  token insertion and removal (VPT), only PEFT + head parameters change after one step, LoRA leaves the k rows unchanged.
+- Each run saves `last.pt` (flat trainable vector + Adam), `final_theta.pt`, `results.json` and
+  `preds_{ffpp_test,dfd,uadfv}.csv` (prob, logit = l₁ − l₀).
+- Every cell parses and there are no undefined names. torch and open_clip are not installed locally, so the PEFT modules have
+  not been executed before CDAC; the §4.2 checks are the first execution.
+- Check revision, 2026-12-15, before any training. In the first CDAC run of §4.2 all LoRA and adapter checks passed (identity at
+  initialisation: max |Δfeature| 0.00e+00), and VPT passed every check except "block 0 sees 257 + n tokens". That check
+  compared the token count recorded *before* insertion with 257 + n, so it could not pass, and it would not have detected a
+  sequence-first layout, where prompts would be inserted along the batch axis and later removed without an error. The hook
+  now records (batch, tokens in, tokens after insertion) at block 0 and the check requires exactly (8, 257, 257 + n).
+
+### Results
+
+#### M33a (GPU training), executed 2026-12-16 — descriptive only
+- Environment: A100-SXM4-40GB, torch 2.6.0+cu124, open_clip 3.3.0. Data: 115,200 train / 5,600 val / 26,880 test crops,
+  900 steps per epoch.
+- §4.2 checks (revised version) all passed: PEFT parameters 98,304 and P = 100,354 for each method; only PEFT + head
+  parameters change; LoRA and adapter identical to frozen CLIP at initialisation (max |Δfeature| 0.00e+00; VPT 2.89e-02, as
+  expected, since prompts are present from the start); LoRA k rows unchanged; VPT block 0 (batch, tokens in, tokens out) =
+  (8, 257, 261), batch_first = True. "M33a CHECKS OK".
+- §5: all 15 runs present. The executed notebook shows each run as "all outputs exist — skip" (training ran in an earlier
+  session, so the per-epoch logs are not in the notebook; M33b §3.2 prints them from each `results.json`).
+- §6.1 summary, FF++ test video AUC (%) from each run's `results.json` (mean ± std over seeds 0–2 for S and the references;
+  one seed for M and L):
+
+| Model | P | seen | NT | FSh | DFD | UADFV |
+|---|---|---|---|---|---|---|
+| Arch4C (M18) | 102,402 | 96.85 ± 0.11 | 89.42 ± 0.19 | 92.00 ± 0.96 | 96.65 ± 0.10 | 99.26 ± 0.33 |
+| λ=∞ (M20) | 104,450 | 96.31 ± 0.14 | 87.51 ± 0.37 | 90.73 ± 1.77 | 96.36 ± 0.32 | 99.43 ± 0.05 |
+| LoRA-S | 100,354 | 97.46 ± 0.12 | 91.79 ± 0.19 | 90.79 ± 0.38 | 95.90 ± 0.45 | 99.42 ± 0.29 |
+| Adapter-S | 100,354 | 96.73 ± 0.58 | 88.89 ± 2.03 | 87.90 ± 0.76 | 95.54 ± 0.31 | 99.79 ± 0.07 |
+| VPT-deep-S | 100,354 | 97.10 ± 0.28 | 90.43 ± 1.27 | 89.24 ± 2.32 | 94.94 ± 0.17 | 99.38 ± 0.30 |
+| LoRA-M | 395,266 | 98.13 | 93.73 | 92.69 | 94.78 | 99.42 |
+| Adapter-M | 395,266 | 97.42 | 91.34 | 90.04 | 95.42 | 99.67 |
+| VPT-deep-M | 395,266 | 97.61 | 91.63 | 89.84 | 94.77 | 99.58 |
+| LoRA-L | 1,574,914 | 98.68 | 95.33 | 90.11 | 95.25 | 98.29 |
+| Adapter-L | 1,574,914 | 98.26 | 93.91 | 90.36 | 94.45 | 99.63 |
+| VPT-deep-L | 1,574,914 | 96.50 | 88.61 | 88.14 | 93.84 | 99.46 |
+
+Observations from these point estimates (no CIs, no ECE yet; not the pre-registered test, which is M33b):
+- At ~100k, **LoRA-S has higher seen AUC (+0.61) and NT AUC (+2.37) than Arch4C** with a small seed spread (0.12, 0.19), so
+  the pre-registered C2 claim is unlikely to hold for LoRA. Adapter-S and VPT-S are close to Arch4C on seen AUC with larger
+  spreads.
+- Arch4C has the highest FSh (unseen) and DFD AUC of all ~100k models; every PEFT run is below it on DFD, at all budgets.
+- LoRA and adapters gain seen and NT AUC with budget; VPT-deep-L (one seed) is below VPT-S and VPT-M.
+- Calibration (C1) has not been measured yet; it is computed in M33b from the predictions.
+
+#### M33b (CPU decision), executed 2026-12-16
+- Inputs: 72 prediction files (12 models, 24 model-seed runs), all present. FF++ test 26,880 frames / 840 videos, DFD
+  109,454 frames / 3,431 videos, UADFV 3,136 frames / 98 videos; units, labels and frame counts identical across models.
+- **Reproduction OK:** max |Δ| between the recomputed AUCs and each run's `results.json` is 0.005 (FF++) and 0.005 (external).
+- Training curves (from `results.json`): every PEFT run has 10 epochs; loss falls from about −0.95…−1.15 to −1.56…−1.62;
+  final val video AUC 95.5–97.6; 78–97 min per run (VPT-deep-L the slowest). No run diverged.
+- FF++ test video ECE (%), seeds 0–2 mean ± std: Arch4C 10.30 ± 1.54, λ=∞ 17.10 ± 2.64, Arch1 20.05 ± 3.78, LoRA-S
+  11.99 ± 3.36, Adapter-S 14.22 ± 2.61, VPT-deep-S 16.64 ± 3.91. One seed: LoRA-M 9.64, LoRA-L 12.13, Adapter-M 11.37,
+  Adapter-L 12.99, VPT-deep-M 12.88, VPT-deep-L 16.06. AUCs as in the M33a table (recomputed values agree to ≤ 0.005).
+
+**Pre-registered decision (budget S, seeds averaged, paired video bootstrap B = 1000):**
+
+| Criterion | Comparison | Arch4C | Method | Δ | 95% CI | Outcome |
+|---|---|---|---|---|---|---|
+| C1 ECE | Arch4C − LoRA-S | 10.30 | 11.99 | −1.69 | [−2.50, −0.33] | Arch4C better calibrated |
+| C1 ECE | Arch4C − Adapter-S | 10.30 | 14.22 | −3.93 | [−4.69, −2.52] | Arch4C better calibrated |
+| C1 ECE | Arch4C − VPT-deep-S | 10.30 | 16.64 | −6.34 | [−7.08, −4.85] | Arch4C better calibrated |
+| C2 seen AUC | Arch4C − LoRA-S | 96.85 | 97.46 | −0.61 | [−1.34, 0.11] | parity |
+| C2 seen AUC | Arch4C − Adapter-S | 96.85 | 96.73 | +0.11 | [−0.50, 0.78] | parity |
+| C2 seen AUC | Arch4C − VPT-deep-S | 96.85 | 97.09 | −0.25 | [−0.90, 0.37] | parity |
+
+- **C1 SUPPORTED:** Arch4C has the lowest ECE and all three CIs are below 0.
+- **C2 NOT SUPPORTED:** parity with all three methods (no CI excludes 0). LoRA-S has the higher point estimate.
+
+**Secondary (pre-registered, not part of the rule), Arch4C − method at S:**
+
+| Metric | LoRA-S | Adapter-S | VPT-deep-S |
+|---|---|---|---|
+| NT | −2.37 [−4.92, −0.01] | +0.53 [−1.75, 2.74] | −1.01 [−3.24, 1.20] |
+| FSh (unseen) | +1.21 [−0.88, 3.30] | **+4.11 [1.98, 6.30]** | **+2.77 [0.59, 5.09]** |
+| DFD | **+0.75 [0.34, 1.17]** | **+1.11 [0.63, 1.59]** | **+1.70 [1.17, 2.22]** |
+| UADFV | −0.15 [−1.54, 0.78] | −0.53 [−2.17, 0.36] | −0.11 [−0.83, 0.28] |
+
+Reference rows (same replicates): Arch4C − λ=∞: ECE −6.80 [−7.42, −5.49], seen +0.54 [−0.12, 1.13], NT +1.91 [−0.39, 4.11],
+FSh +1.28 [−0.73, 3.11], DFD +0.29 [−0.11, 0.70], UADFV −0.17 [−1.35, 0.64]. Arch4C − Arch1: ECE −9.75 [−10.38, −8.42], seen
++0.78 [0.12, 1.36], NT +2.97 [0.79, 4.94], FSh −0.08 [−1.82, 1.71], DFD +0.16 [−0.12, 0.44], UADFV −0.28 [−1.33, 0.25]. These
+agree with EXP-M28/M32b.
+
+**Pareto (descriptive, not tested):** no model with P ≤ 102,402 dominates Arch4C on seen AUC and ECE (seed means). LoRA-S is
+more accurate but less calibrated. At 4× the parameters, LoRA-M (P = 395,266, one seed) has both higher seen AUC (+1.28) and
+lower ECE (−0.66) than the Arch4C seed mean; its ECE lies within the Arch4C seed range (8.71 at seed 0), so this single run is
+not evidence of a real calibration gain. Figure: `runs/m33b/pareto.png`.
+
+#### Conclusions (EXP-M33)
+1. At a matched ~100k budget, **Arch4C is better calibrated than LoRA, adapters and VPT-deep** (pre-registered C1 supported).
+   The margin over LoRA is the smallest (−1.69, CI upper end −0.33), and the PEFT seed spreads are large (ECE std 2.6–3.9).
+2. **Seen-generator accuracy is at parity** with the three PEFT methods (C2 not supported); "more accurate than PEFT" must not
+   be claimed. LoRA-S is better on NT (CI just excludes 0).
+3. Secondary: Arch4C has higher DFD AUC than all three PEFT methods and higher FaceShifter AUC than adapters and VPT-deep
+   (CIs exclude 0); UADFV is at parity. These are secondary comparisons without multiplicity correction.
+4. Disclosures stand: Arch4C's loss was selected with FF++ test NT (which favours Arch4C on NT, the one metric where LoRA wins);
+   the PEFT methods got no method-specific tuning; M and L have one seed.
+5. Feedback point 5 (PEFT Pareto part) is answered. Optional, not built: scoring the ~100k PEFT runs on the other external
+   datasets (would be a separate GPU notebook).
+
+---
+
+## EXP-M34 — CPU clean-up diagnostics: full metrics, FakeAVCeleb breakdown, DF-40 overlap, M0 crop geometry
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M34 (diagnostics on existing files; no training, no GPU, no model change) |
+| Notebook | `M34.ipynb` (CPU) |
+| Date built | 2026-12-15 (approved by the user as part of the plan "EXP-M33, then CPU clean-up") |
+| Execution status | Built and dry-run end to end on synthetic data; not executed |
+| Status-report checklist items | AP/EER export; M25b category/ethnicity fix; DF-40 overlap (limitation g); M0 crop geometry (limitation j) |
+
+### Content (descriptive; no pre-registered decision)
+- **A. Full metrics** for Arch4C (exact), λ=∞ and Arch1, seeds 0–2, from the M28a predictions: video and frame AUC, AP, EER,
+  and accuracy / balanced accuracy / F1 / precision / recall / specificity at 0.5. FF++ test (seen combined and each generator),
+  DFD and UADFV. AUC must reproduce each run's `results.json` within 0.05, otherwise the notebook stops.
+- **B. FakeAVCeleb breakdown**, Arch4C from M29 (exact head), baselines from M25b. Fixes the M25b §8 bug: the category loop
+  unpacked `(fam, lang)` but wrote the stale variable `cat`, so all rows got one category and the pivot raised
+  `ValueError: Index contains duplicate entries`. Per-category AUC is redefined because each category holds one class under
+  the visual labels: fake categories are scored against all real videos (plus TPR at 0.5); real categories report FPR at 0.5.
+  Per-ethnicity AUC is computed within each ethnicity.
+- **C. DF-40 vs FF++ overlap.** 64-bit difference hashes of all DF-40 and all FF++ crops; exact (distance 0) and near-duplicate
+  (Hamming distance ≤ 3, fixed before running) matches, by split / class / generator; a search for FF++ fake ids (`ddd_ddd`)
+  in DF-40 sample names. If anything is flagged, DF-40 AUC is recomputed without the flagged samples. Limitation: this finds
+  re-used frames, not re-used identities.
+- **D. M0 crop geometry.** Code reading (2026-12-15) explains the M0 §2.2 table: it called `frame_files(folder)` without the
+  video id, so the 1280×720 / 656×480 sizes belong to frames of other videos in the flat folder. The extraction itself filters
+  by video id and rescales the target's box when a fake's frame size differs (M0 `crop_manipulated`). M34 measures, for every
+  video, frame size vs the target's stored box size, classified as same size / rescaled with the same aspect / aspect changed,
+  and repeats the §2.2 example with the video-id filter.
+
+### Results
+_Pending execution._
