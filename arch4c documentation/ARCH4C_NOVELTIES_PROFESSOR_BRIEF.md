@@ -31,6 +31,14 @@
 > - The NT gain over λ=∞ has a test-set CI that contains 0 (+1.91 [−0.39, 4.11]); against Arch1 it is significant (+2.97 [0.79, 4.94]).
 > - Net: calibration, attributed to the prototype head, is the best-supported contribution.
 
+> **Amendment 2026-12-16 (EXP-M33 PEFT Pareto, EXP-M34 diagnostics).**
+> - At ~100k trainable parameters, Arch4C is better calibrated than LoRA, adapters and VPT-deep (pre-registered; ECE 10.30 vs
+>   11.99 / 14.22 / 16.64, all CIs below 0) and at parity on seen-generator AUC (LoRA −0.61 [−1.34, 0.11]). LoRA is higher on NT.
+> - Secondary: Arch4C is higher on DFD than all three PEFT methods and on FaceShifter than adapters and VPT-deep.
+> - DF-40 shares source videos with FF++; its AUCs do not change without the overlapping samples, but it measures generator shift.
+> - The M0 crop-geometry concern was a display bug; 279 F2F/NT videos have narrower frames (effect not measured).
+> - Net: the defensible claim is calibration at a PEFT-scale budget, from a fixed prototype head; accuracy is competitive, not better.
+
 ---
 
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  

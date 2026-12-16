@@ -193,6 +193,26 @@ The seed-level figures (\(89.42{\pm}0.19\) vs \(87.51{\pm}0.37\)) omit test-set 
 Details: Section~\ref{sec:postlock3}. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M32).
 \end{minipage}}
 
+\medskip
+\noindent\fcolorbox{part}{nov}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-16 (EXP-M33 PEFT Pareto and EXP-M34 CPU diagnostics; architecture and locked recipe unchanged; new training runs were 15 PEFT baselines, none of Arch4C).}
+\begin{enumerate}[leftmargin=5mm]
+\item \textbf{PEFT at a matched budget (pre-registered; \(\approx\)100k parameters, PEFT \(P=100{,}354\) vs Arch4C \(102{,}402\); paired video bootstrap, \(B=1000\), seeds averaged).}
+LoRA (q/v), adapters and VPT-deep in all 24 blocks, \(\lambda{=}\infty\) recipe, frozen LayerNorms, no per-method tuning.
+\textbf{C1 calibration supported:} FF++ test ECE \(10.30\) vs LoRA \(11.99\), adapters \(14.22\), VPT-deep \(16.64\); \(\Delta=-1.69\,[-2.50,-0.33]\), \(-3.93\,[-4.69,-2.52]\), \(-6.34\,[-7.08,-4.85]\).
+\textbf{C2 seen-generator accuracy not supported (parity):} \(\Delta=-0.61\,[-1.34,0.11]\) (LoRA), \(+0.11\,[-0.50,0.78]\) (adapters), \(-0.25\,[-0.90,0.37]\) (VPT-deep).
+\item \textbf{Secondary:} Arch4C higher on DFD than all three (\(+0.75\) to \(+1.70\), CIs exclude 0) and on FSh than adapters (\(+4.11\,[1.98,6.30]\)) and VPT-deep (\(+2.77\,[0.59,5.09]\));
+LoRA higher on NT (\(-2.37\,[-4.92,-0.01]\)). No model with \(P\le 102{,}402\) is better on both seen AUC and ECE; LoRA at \(4\times P\) (one seed) is.
+\item \textbf{Seen-generator claim, clarified:} the CI excluding 0 is the LOGO pooled one (\(+1.09\,[0.53,1.64]\) vs \(\lambda{=}\infty\)); on the standard fold alone
+\(+0.54\,[-0.12,1.13]\) vs \(\lambda{=}\infty\) and \(+0.78\,[0.12,1.36]\) vs Arch1.
+\item \textbf{Diagnostics (EXP-M34):} DF-40 shares source videos with FF++ (441 exact, up to 3{,}987 near-duplicate crops of 7{,}963); AUCs and the comparison are unchanged without them,
+so DF-40 is reported as generator shift on FF++ sources, not as an independent dataset. The M0 crop-geometry table was a display bug; 279 Face2Face/NeuralTextures
+videos have frames up to \(\sim\)4\% narrower than the target's (effect not measured). FakeAVCeleb: Arch4C slightly lower than both baselines in every category and ethnicity.
+\item \textbf{Framing:} the best-supported contribution is in-domain calibration at a PEFT-scale budget, attributed to the fixed prototype direction; accuracy is competitive, not better.
+\end{enumerate}
+Details: Section~\ref{sec:postlock4}. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M33, EXP-M34).
+\end{minipage}}
+
 \clearpage
 \tableofcontents
 \clearpage
@@ -801,6 +821,57 @@ LIN\(-\lambda{=}\infty=+2.09\,[0.22,4.19]\); SHR\(-\lambda{=}\infty=+1.66\,[-0.6
 \end{itemize}
 
 % =====================================================================
+\section{Post-lock Evaluation IV (EXP-M33--M34, amendment 2026-12-16)}\label{sec:postlock4}
+% =====================================================================
+\textbf{PEFT Pareto (EXP-M33).} LoRA on the q/v projections, bottleneck adapters after the MLP and VPT-deep prompts, in all 24 blocks of the frozen
+CLIP ViT-L/14; \(\lambda{=}\infty\) recipe with frozen LayerNorms and a linear head; budgets of \(98{,}304\) / \(393{,}216\) / \(1{,}572{,}864\) PEFT parameters
+(S/M/L) plus the \(2{,}050\)-parameter head. S: seeds 0--2; M and L: seed 0 (M33a). Analysis in M33b.
+
+\begin{table}[H]\centering\small
+\caption{PEFT Pareto study (M33a--M33b). FF++ test video AUC, mean\(\pm\)std over seeds 0--2 (M, L: one seed); ECE = raw video ECE on FF++ test (15 bins).}\label{tab:peft33}
+\begin{tabular}{lrcccccc}
+\toprule
+ & \(P\) & seen & NT & FSh & DFD & UADFV & ECE \\
+\midrule
+Arch4C & 102{,}402 & \(96.85{\pm}0.11\) & \(89.42{\pm}0.19\) & \(92.01{\pm}0.96\) & \(96.65{\pm}0.10\) & \(99.26{\pm}0.33\) & \(\mathbf{10.30}\) \\
+LoRA-S & 100{,}354 & \(97.46{\pm}0.12\) & \(91.80{\pm}0.19\) & \(90.80{\pm}0.38\) & \(95.90{\pm}0.45\) & \(99.42{\pm}0.29\) & \(11.99\) \\
+Adapter-S & 100{,}354 & \(96.73{\pm}0.58\) & \(88.89{\pm}2.03\) & \(87.89{\pm}0.76\) & \(95.54{\pm}0.31\) & \(99.79{\pm}0.07\) & \(14.22\) \\
+VPT-deep-S & 100{,}354 & \(97.09{\pm}0.28\) & \(90.44{\pm}1.27\) & \(89.24{\pm}2.32\) & \(94.94{\pm}0.17\) & \(99.38{\pm}0.30\) & \(16.64\) \\
+LoRA-M & 395{,}266 & 98.13 & 93.73 & 92.69 & 94.78 & 99.42 & 9.64 \\
+Adapter-M & 395{,}266 & 97.42 & 91.34 & 90.04 & 95.42 & 99.67 & 11.37 \\
+VPT-deep-M & 395{,}266 & 97.61 & 91.63 & 89.84 & 94.77 & 99.58 & 12.88 \\
+LoRA-L & 1{,}574{,}914 & 98.68 & 95.33 & 90.11 & 95.25 & 98.29 & 12.13 \\
+Adapter-L & 1{,}574{,}914 & 98.26 & 93.91 & 90.36 & 94.45 & 99.63 & 12.99 \\
+VPT-deep-L & 1{,}574{,}914 & 96.50 & 88.61 & 88.14 & 93.84 & 99.46 & 16.06 \\
+\(\lambda{=}\infty\) & 104{,}450 & \(96.31{\pm}0.14\) & \(87.51{\pm}0.37\) & \(90.73{\pm}1.77\) & \(96.36{\pm}0.32\) & \(99.43{\pm}0.05\) & \(17.10\) \\
+Arch1 & 104{,}450 & \(96.07{\pm}0.46\) & \(86.45{\pm}1.24\) & \(92.08{\pm}0.76\) & \(96.48{\pm}0.20\) & \(99.54{\pm}0.18\) & \(20.05\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item \textbf{Pre-registered rule} (budget S, paired video bootstrap, \(B=1000\), seeds averaged). C1, ECE \(\Delta\) (Arch4C\(-\)method): \(-1.69\,[-2.50,-0.33]\) LoRA,
+\(-3.93\,[-4.69,-2.52]\) adapters, \(-6.34\,[-7.08,-4.85]\) VPT-deep: \textbf{supported}. C2, seen AUC \(\Delta\): \(-0.61\,[-1.34,0.11]\), \(+0.11\,[-0.50,0.78]\), \(-0.25\,[-0.90,0.37]\):
+\textbf{parity, not supported}.
+\item \textbf{Secondary:} DFD \(+0.75\,[0.34,1.17]\) / \(+1.11\,[0.63,1.59]\) / \(+1.70\,[1.17,2.22]\); FSh \(+1.21\,[-0.88,3.30]\) / \(+4.11\,[1.98,6.30]\) / \(+2.77\,[0.59,5.09]\);
+NT \(-2.37\,[-4.92,-0.01]\) / \(+0.53\,[-1.75,2.74]\) / \(-1.01\,[-3.24,1.20]\); UADFV CIs contain 0 (LoRA / adapters / VPT-deep).
+\item \textbf{Reference rows:} Arch4C\(-\lambda{=}\infty\): seen \(+0.54\,[-0.12,1.13]\), ECE \(-6.80\,[-7.42,-5.49]\); Arch4C\(-\)Arch1: seen \(+0.78\,[0.12,1.36]\), ECE \(-9.75\,[-10.38,-8.42]\).
+\item \textbf{Pareto (descriptive):} no model with \(P\le 102{,}402\) is better than Arch4C on both seen AUC and ECE; LoRA-M (\(4\times P\), one seed) is, with an ECE (9.64)
+inside Arch4C's seed range (seed 0: 8.71). Disclosures: Arch4C's loss was selected with FF++ test NT; PEFT methods had no method-specific tuning.
+\end{itemize}
+
+\textbf{CPU diagnostics (EXP-M34).}
+\begin{itemize}
+\item \textbf{Full metrics:} FF++ seen EER \(7.62\) (Arch4C) vs \(9.70\) (both baselines); at 0.5, balanced accuracy on NT \(82.6\) vs \(75.0\) / \(72.4\) and on FSh \(84.4\) vs \(76.7\) / \(76.8\)
+(\(\lambda{=}\infty\) / Arch1), descriptive.
+\item \textbf{FakeAVCeleb breakdown:} Arch4C is slightly lower than both baselines in every category and ethnicity (largest gap East Asian, \(93.35\) vs \(95.05\) for \(\lambda{=}\infty\));
+at 0.5 it flags more videos as fake (higher TPR, real-video FPR \(7\)--\(10\%\) vs \(3\)--\(7\%\)).
+\item \textbf{DF-40 overlap:} 441 exact and up to 3{,}987 near-duplicate DF-40 crops (of 7{,}963) match FF++ crops, mostly from FF++ train; DF-40 reals match FF++ originals by id.
+Without them, DF-40 AUC is \(\approx 93.0\) for all three models (from \(\approx 92.3\)). DF-40 measures generator shift on FF++ sources.
+\item \textbf{M0 crop geometry:} the M0 example table was a display bug. 279 Face2Face/NeuralTextures videos have frames up to \(\sim\)4\% narrower than their targets
+(width rounded to a multiple of 32) and rescaled boxes; the effect on these crops is not measured.
+\end{itemize}
+
+% =====================================================================
 \section{Research Contributions and Novelty}\label{sec:novelty}
 % =====================================================================
 
@@ -856,6 +927,8 @@ the baselines (held-out NT \(61.3\), not better); its calibration is comparable 
 DFDC and c40 remain open.
 \item \textit{Amendment 2026-12-15:} even in-domain, the NT gain over \(\lambda{=}\infty\) has a test-set bootstrap CI that contains 0
 (\(+1.91\,[-0.39,4.11]\), Section~\ref{sec:postlock3}); against Arch1 it excludes 0.
+\item \textit{Amendment 2026-12-16:} PEFT baselines at a matched budget are done (Section~\ref{sec:postlock4}): parity on seen-generator AUC, Arch4C better calibrated.
+DF-40 shares source videos with FF++, so it is not an independent cross-dataset test. DFDC and c40 remain open (data not available).
 \end{itemize}
 
 % =====================================================================
@@ -898,6 +971,10 @@ in-domain claim (seen-generator advantage on all five training sets). Defensible
 scalars is necessary for NT AUC, but the fixed prototype direction produces the in-domain calibration (ECE \(10.30\) vs \(18.38\)). The NT gain over
 \(\lambda{=}\infty\) is not significant at the test-set level (\(+1.91\,[-0.39,4.11]\)); over Arch1 it is (\(+2.97\,[0.79,4.94]\)). Defensible framing:
 calibration attributed to the prototype head, and seen-generator accuracy, at \(P=102{,}402\).
+
+\textbf{Amendment 2026-12-16.} Against LoRA, adapters and VPT-deep at a matched \(\approx\)100k budget (EXP-M33, Section~\ref{sec:postlock4}), Arch4C is better
+calibrated (pre-registered C1 supported) and at parity on seen-generator AUC (C2 not supported). Defensible framing: in-domain calibration at a PEFT-scale
+budget, attributed to the fixed prototype head; accuracy competitive with PEFT and the LN + linear baselines. DF-40 is reported as generator shift (EXP-M34).
 
 % =====================================================================
 \section*{Appendix A --- Symbol Table}

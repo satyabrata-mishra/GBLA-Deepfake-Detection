@@ -112,6 +112,26 @@ The seed-level figures (\(89.42{\pm}0.19\) vs \(87.51{\pm}0.37\)) omit test-set 
 \end{itemize}
 Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M32).
 \end{minipage}}
+
+\medskip
+\noindent\fcolorbox{red!55!black}{yellow!7}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-16 (EXP-M33 PEFT Pareto and EXP-M34 CPU diagnostics; architecture and locked recipe unchanged; new training runs were 15 PEFT baselines, none of Arch4C).}
+\begin{itemize}[leftmargin=4mm,itemsep=1pt,topsep=2pt]
+\item \textbf{PEFT at a matched budget (pre-registered; \(\approx\)100k parameters, PEFT \(P=100{,}354\) vs Arch4C \(102{,}402\); paired video bootstrap, \(B=1000\), seeds averaged).}
+LoRA (q/v), adapters and VPT-deep in all 24 blocks, \(\lambda{=}\infty\) recipe, frozen LayerNorms, no per-method tuning.
+\textbf{C1 calibration supported:} FF++ test ECE \(10.30\) vs LoRA \(11.99\), adapters \(14.22\), VPT-deep \(16.64\); \(\Delta=-1.69\,[-2.50,-0.33]\), \(-3.93\,[-4.69,-2.52]\), \(-6.34\,[-7.08,-4.85]\).
+\textbf{C2 seen-generator accuracy not supported (parity):} \(\Delta=-0.61\,[-1.34,0.11]\) (LoRA), \(+0.11\,[-0.50,0.78]\) (adapters), \(-0.25\,[-0.90,0.37]\) (VPT-deep).
+\item \textbf{Secondary:} Arch4C higher on DFD than all three (\(+0.75\) to \(+1.70\), CIs exclude 0) and on FSh than adapters (\(+4.11\,[1.98,6.30]\)) and VPT-deep (\(+2.77\,[0.59,5.09]\));
+LoRA higher on NT (\(-2.37\,[-4.92,-0.01]\)). No model with \(P\le 102{,}402\) is better on both seen AUC and ECE; LoRA at \(4\times P\) (one seed) is.
+\item \textbf{Seen-generator claim, clarified:} the CI excluding 0 is the LOGO pooled one (\(+1.09\,[0.53,1.64]\) vs \(\lambda{=}\infty\)); on the standard fold alone
+\(+0.54\,[-0.12,1.13]\) vs \(\lambda{=}\infty\) and \(+0.78\,[0.12,1.36]\) vs Arch1.
+\item \textbf{Diagnostics (EXP-M34):} DF-40 shares source videos with FF++ (441 exact, up to 3{,}987 near-duplicate crops of 7{,}963); AUCs and the comparison are unchanged without them,
+so DF-40 is reported as generator shift on FF++ sources, not as an independent dataset. The M0 crop-geometry table was a display bug; 279 Face2Face/NeuralTextures
+videos have frames up to \(\sim\)4\% narrower than the target's (effect not measured). FakeAVCeleb: Arch4C slightly lower than both baselines in every category and ethnicity.
+\item \textbf{Framing:} the best-supported contribution is in-domain calibration at a PEFT-scale budget, attributed to the fixed prototype direction; accuracy is competitive, not better.
+\end{itemize}
+Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M33, EXP-M34).
+\end{minipage}}
 \end{center}
 
 \section{Research direction}

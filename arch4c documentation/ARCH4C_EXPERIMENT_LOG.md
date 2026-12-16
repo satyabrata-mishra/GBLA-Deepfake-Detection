@@ -1024,6 +1024,10 @@ not evidence of a real calibration gain. Figure: `runs/m33b/pareto.png`.
    the PEFT methods got no method-specific tuning; M and L have one seed.
 5. Feedback point 5 (PEFT Pareto part) is answered. Optional, not built: scoring the ~100k PEFT runs on the other external
    datasets (would be a separate GPU notebook).
+6. Clarification (2026-12-16, docs sync): the seen-generator advantage over the LN + linear baselines that "excludes 0" is the
+   LOGO 5-fold pooled result (EXP-M31 R4: +1.09 [0.53, 1.64] vs λ=∞, +0.90 [0.35, 1.50] vs Arch1). On the standard fold alone
+   the M33b reference rows give +0.54 [−0.12, 1.13] vs λ=∞ (CI contains 0) and +0.78 [0.12, 1.36] vs Arch1. Earlier wording
+   ("holds on all five LOGO training sets, CIs exclude 0") refers to point estimates per fold and the CI of the pooled mean.
 
 ---
 
@@ -1034,7 +1038,7 @@ not evidence of a real calibration gain. Figure: `runs/m33b/pareto.png`.
 | Experiment ID | EXP-M34 (diagnostics on existing files; no training, no GPU, no model change) |
 | Notebook | `M34.ipynb` (CPU) |
 | Date built | 2026-12-15 (approved by the user as part of the plan "EXP-M33, then CPU clean-up") |
-| Execution status | Built and dry-run end to end on synthetic data; not executed |
+| Execution status | Built and dry-run 2026-12-15; **executed 2026-12-16** |
 | Status-report checklist items | AP/EER export; M25b category/ethnicity fix; DF-40 overlap (limitation g); M0 crop geometry (limitation j) |
 
 ### Content (descriptive; no pre-registered decision)
@@ -1056,5 +1060,136 @@ not evidence of a real calibration gain. Figure: `runs/m33b/pareto.png`.
   video, frame size vs the target's stored box size, classified as same size / rescaled with the same aspect / aspect changed,
   and repeats the §2.2 example with the video-id filter.
 
-### Results
-_Pending execution._
+### Results (executed 2026-12-16)
+
+**A. Full metrics.** AUC reproduction OK (72 values, max |Δ| 0.005); metric self-test OK. Video level, seeds 0–2, mean ± std:
+
+| Set | Model | AUC | AP | EER | F1@0.5 | bal-acc@0.5 |
+|---|---|---|---|---|---|---|
+| FF++ seen | Arch4C | 96.85 ± 0.11 | 99.25 ± 0.03 | 7.62 ± 0.41 | 94.76 ± 0.57 | 92.35 ± 1.00 |
+| FF++ seen | λ=∞ | 96.31 ± 0.14 | 99.12 ± 0.04 | 9.70 ± 0.44 | 92.10 ± 1.12 | 90.54 ± 0.15 |
+| FF++ seen | Arch1 | 96.07 ± 0.46 | 99.05 ± 0.12 | 9.70 ± 0.44 | 90.97 ± 1.57 | 90.42 ± 0.58 |
+| FF++ NT | Arch4C | 89.42 ± 0.19 | 90.97 ± 0.13 | 16.43 ± 0.71 | 80.54 ± 1.80 | 82.62 ± 1.09 |
+| FF++ NT | λ=∞ | 87.51 ± 0.37 | 88.69 ± 0.59 | 19.29 ± 0.71 | 68.76 ± 4.61 | 75.00 ± 2.34 |
+| FF++ NT | Arch1 | 86.45 ± 1.24 | 87.59 ± 1.36 | 19.76 ± 1.09 | 63.24 ± 6.35 | 72.38 ± 3.08 |
+| FF++ FSh | Arch4C | 92.01 ± 0.96 | 92.25 ± 0.69 | 15.24 ± 1.09 | 82.84 ± 3.97 | 84.40 ± 3.08 |
+| FF++ FSh | λ=∞ | 90.73 ± 1.77 | 90.87 ± 1.61 | 18.33 ± 1.49 | 71.44 ± 4.46 | 76.67 ± 2.38 |
+| FF++ FSh | Arch1 | 92.08 ± 0.76 | 92.23 ± 0.38 | 15.00 ± 0.71 | 70.20 ± 11.16 | 76.79 ± 6.84 |
+| DFD | Arch4C | 96.65 ± 0.10 | 99.60 ± 0.01 | 9.36 ± 0.27 | 94.29 ± 0.29 | 90.99 ± 0.80 |
+| UADFV | Arch4C | 99.26 ± 0.33 | 99.46 ± 0.19 | 2.04 ± 0.00 | 94.12 ± 0.92 | 93.88 ± 1.02 |
+
+Per-generator DF/F2F/FS rows, frame-level metrics and the DFD/UADFV baseline rows are in `runs/m34/`. Descriptive reading: the
+largest differences are at the fixed 0.5 threshold on the hard sets (NT, FSh), where Arch4C's bal-acc is 7.6–10.2 points higher than
+both baselines with a smaller seed spread; this is consistent with its lower ECE (EXP-M28c/M33b). No CIs were computed here.
+
+**B. FakeAVCeleb breakdown** (M25b §8 bug fixed; 10,851 FV-FA, 9,709 FV-RA, 500 RV-FA, 500 RV-RA videos). Overall video AUC
+Arch4C 95.30, λ=∞ 95.97, Arch1 96.05 (agrees with EXP-M28: Arch4C − λ=∞ −0.75 [−0.98, −0.52]).
+
+| Category | Metric | Arch4C | λ=∞ | Arch1 |
+|---|---|---|---|---|
+| FakeVideo-FakeAudio | AUC vs all real | 95.76 ± 0.30 | 96.39 ± 0.22 | 96.46 ± 0.08 |
+| FakeVideo-FakeAudio | TPR@0.5 | 88.44 ± 2.69 | 86.11 ± 3.87 | 81.44 ± 6.31 |
+| FakeVideo-RealAudio | AUC vs all real | 94.79 ± 0.38 | 95.50 ± 0.29 | 95.60 ± 0.03 |
+| FakeVideo-RealAudio | TPR@0.5 | 85.59 ± 3.13 | 82.78 ± 4.34 | 77.49 ± 7.54 |
+| RealVideo-FakeAudio | FPR@0.5 | 10.27 ± 3.50 | 7.00 ± 5.72 | 4.40 ± 5.02 |
+| RealVideo-RealAudio | FPR@0.5 | 7.33 ± 2.80 | 4.80 ± 3.33 | 3.40 ± 4.33 |
+
+Per-ethnicity video AUC (200 real videos per group): African 93.35 / 93.45 / 94.26; Asian (East) 93.35 / 95.05 / 94.85; Asian
+(South) 97.32 / 97.74 / 97.88; Caucasian (American) 96.04 / 96.59 / 96.88; Caucasian (European) 96.19 / 96.83 / 96.76
+(Arch4C / λ=∞ / Arch1). Arch4C is slightly lower in every group; the largest gap is East Asian (−1.70 vs λ=∞). The spread
+across groups (93.35–97.32 for Arch4C) is larger than the spread across models. At 0.5, Arch4C flags more videos as fake
+(higher TPR and higher FPR). No CIs; descriptive.
+
+**C. DF-40 vs FF++ overlap** (64-bit dHash; all 192,000 FF++ crops and 7,963 DF-40 crops hashed, none unreadable).
+- **Exact matches (distance 0): 441 of 7,963 DF-40 crops (5.5%)**; near-duplicates (≤ 3 bits): **3,987 (50.1%)**, across
+  every generator and both classes (real test 1,640 of 2,988; fakes 83–171 of ~330 per generator).
+- The nearest FF++ crop of most flagged samples is in the **FF++ train split** (e.g. 1,172 test reals, 67–155 test fakes per
+  generator), i.e. frames close to ones the models were trained on.
+- Listed examples: DF-40 `real_002_*`, `real_009_*`, `real_015_*` match FF++ `original/002`, `original/009`, `original/015` at
+  distance 0–3, which indicates that DF-40's real videos are FF++ original videos with the same ids. Other matches at
+  distance 2–3 point to unrelated FF++ videos (e.g. `real_009_037` → `Deepfakes/555_516`), so the ≤ 3-bit threshold also
+  produces false positives; the 50% figure is an upper bound on frame re-use, the exact-match figure a lower bound.
+- File-name id search: 2 hits (`real_003_000`, `real_964_174`); these are DF-40's own `real_<video>_<frame>` names matching the
+  `ddd_ddd` pattern, not FF++ fake ids. The search is uninformative for DF-40's naming scheme.
+- **Effect on results:** removing all 3,987 flagged samples changes DF-40 AUC from 92.33 → 92.99 (Arch4C), 92.34 → 93.05
+  (λ=∞), 92.11 → 93.06 (Arch1). The three models stay within 0.07 of each other, so the overlap does **not** inflate DF-40
+  AUC or change the model comparison.
+- **Interpretation:** DF-40 (as used here) shares source videos with FF++, so it tests **new face-swap generators on FF++
+  sources** (generator shift), not dataset shift. It should not be reported as an independent cross-dataset benchmark.
+  (Whether the DF-40 fakes use FF++ target videos is not verified beyond the hashes.)
+
+**D. M0 crop geometry.**
+- D.2 repeats the M0 §2.2 example with the video-id filter: video 000 and 000_003 are 640×480 in all six categories, equal to
+  the stored box frame size. **The M0 §2.2 size mismatch was a display bug** (frames of other videos), as found by code reading.
+- D.1, every video: original, Deepfakes, FaceSwap, FaceShifter: 1,000 / 1,000 same size. **Face2Face and NeuralTextures:
+  718 same size, 3 rescaled with the same aspect, 279 with a different frame width than the target** (e.g. 704 vs 720,
+  832 vs 854, 1248 vs 1264; height unchanged). The narrower widths are multiples of 32, consistent with the F2F/NT pipelines
+  writing frames at a width rounded to a multiple of 32. The same 279 target videos are affected in both generators.
+- M0 rescales the target's box horizontally for these videos (crop_manipulated). If the F2F/NT frames were **cropped** rather
+  than resized, the rescaled box is offset by at most about (box_w − frame_w)/2 ≈ 5–12 px; if resized, the box is correct.
+  This was not determined. Real/fake crops of these 279 videos may therefore differ slightly in framing (≤ ~4% of the width).
+- Implication (not tested): a small framing difference specific to F2F/NT fakes could act as a cue. NT is the hardest
+  generator for every model (AUC 86–89), so it is not an easy shortcut, but it has not been measured.
+
+### Conclusions (EXP-M34)
+1. Status-report checklist items closed: AP/EER export (A), FakeAVCeleb category/ethnicity breakdown with the M25b bug fixed
+   (B), DF-40 overlap measured (C, limitation g), M0 §2.2 discrepancy explained (D, limitation j).
+2. Limitation g is **confirmed, not removed**: DF-40 shares source videos with FF++, so it measures generator shift; the
+   overlap does not change the AUCs or the comparison.
+3. Limitation j is **narrowed**: the M0 table was a display bug; a real, smaller geometry issue exists in 279 F2F/NT
+   videos (frame width rounded down); its effect on the crops and on the results is open.
+4. FakeAVCeleb: Arch4C is slightly lower than both baselines in every category and ethnicity (consistent with EXP-M28);
+   more videos are flagged at 0.5 (higher TPR, higher FPR).
+
+## EXP-M35 — CPU follow-up checks: F2F/NT geometry effect, resize vs crop, DF-40 real ids, external ECE
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M35 (checks on existing files; no training, no GPU, no model change) |
+| Notebook | `M35.ipynb` (CPU) |
+| Date built | 2026-12-16 (approved by the user: "Yes, build M35") |
+| Execution status | Built and dry-run on a synthetic tree 2026-12-16; **not executed** |
+| Follows | EXP-M34 D (279 F2F/NT videos with a narrower frame), EXP-M34 C (DF-40 shares FF++ sources), EXP-M33 (ECE on FF++ only) |
+
+### Clarification of EXP-M34 D (code reading, 2026-12-16)
+M0 `crop_manipulated` scales the target's box by `sx = w / w_target` and `sy = h / h_target = 1`, so for the 279 videos the
+fake crop box is **not square**; `save_crop` then resizes it to 224×224. If the fake frame is a **crop** of the original, the
+face keeps its pixel size and the saved fake crop is therefore **stretched horizontally by about `w_target / w`
+(2–4%)** as well as shifted; the EXP-M34 text mentions only the shift. If the fake frame is a **resize**, the crop is
+correct apart from the rounding of the scaled box to integers (a stretch of about 1 px over the box width). The EXP-M34
+text is left as it is; this note adds the stretch.
+
+### Content and pre-registered reading (fixed before running)
+- **A. Effect on scores.** FF++ test fakes are split by whether their target is one of the 279 affected targets
+  (`runs/m34/m0_geometry_per_video.csv`); each subgroup is scored against all 140 real test videos. Models: Arch4C, λ=∞,
+  Arch1 (M28a) and the PEFT S runs (M33a), seeds 0–2. Paired bootstrap, B = 1000, BOOT_SEED 0, stratified, seeds averaged.
+  **Rule:** a geometry cue is indicated for F2F or NT if Δ = AUC(affected) − AUC(unaffected) has a 95% CI above 0 **and**
+  the difference-in-differences against the same split of DF and FS (same targets, no frame-size change) has a CI above 0,
+  for each of Arch4C, λ=∞ and Arch1. Otherwise: no evidence of a cue at this sample size (≈ 40 affected test videos per
+  generator, so a null result is weak evidence). Arch4C − λ=∞ / − Arch1 / − PEFT-S on F2F and NT within each subgroup is
+  also reported (does the NT gain come from the affected videos?).
+- **B.1 Resize or crop (raw frames).** For every affected F2F/NT video, two frame keys: grey-level MAE between the fake
+  frame and (i) the target original resized to width `w`, (ii) every horizontal crop of width `w`, with the face box
+  (+ 8 px) masked. A video is *resize-like* if (i) is lower than every crop, *crop-like* otherwise. Control: 100 unaffected
+  F2F videos (identity MAE: noise level and frame alignment).
+- **B.2 Saved crops.** Each fake 224 crop is registered to the original crop with the same key: horizontal stretch
+  s ∈ [0.94, 1.08] (step 0.0025), integer shift from phase correlation, s chosen by normalised correlation. A pair is
+  *resize-consistent* or *crop-consistent* if s is within 0.0075 of the scale expected under that hypothesis, computed per
+  pair from M0's integer box. **Validity gate:** B.2 is read only if ≥ 80% of the control pairs (100 unaffected F2F
+  videos, DF videos of 100 affected targets) are *unchanged*; otherwise it is reported as inconclusive and B.1 stands
+  alone. B.3 cross-tabulates B.1 and B.2 per video.
+- **C. DF-40 real ids (descriptive).** The `<id>` in DF-40 `real_<id>_<frame>` is mapped to the FF++ split of the FF++
+  original with that id; this is checked against M34's nearest-hash matches. DF-40 AUC (Arch4C from M29, baselines from
+  M27b, sample level) is recomputed with reals restricted to each FF++ split, all fakes kept. DF-40 fake names are listed,
+  not parsed.
+- **D. ECE on DFD and UADFV (exploratory, not part of the EXP-M33 pre-registration).** Video-level ECE (15 bins), Brier
+  score and mean P(fake) per class for every EXP-M33 model; FF++ ECE must reproduce M33b within 0.006 (otherwise the
+  notebook stops). Paired class-stratified bootstrap of Arch4C − each model. No decision is attached.
+
+### Dry run (synthetic tree, not evidence)
+Synthetic 640×480 frames where half of the affected F2F/NT videos were made by cropping the original and half by
+resizing it, cropped with M0's own box logic. B.1 and B.2 recovered the construction for all 70 synthetic videos (no
+cross-misclassification); the control pairs passed the gate (100%). Two method changes were made during the dry run,
+before any real data was seen: (1) the expected scale is computed per pair from the integer box (with a fixed
+`w_target / w`, the rounding of small boxes was misread as a stretch); (2) the scale is chosen by normalised correlation
+instead of the whitened phase-peak height (the peak height gave many unclassified pairs).

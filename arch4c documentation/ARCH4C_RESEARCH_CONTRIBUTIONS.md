@@ -34,6 +34,17 @@ Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_ta
 > | Per-generator private scalars produce the NT gain | **Not shown.** One shared pair gives the same NT AUC (Δ +0.26 [−0.11, 0.70]) |
 > | The prototype head produces the calibration | **Supported (pre-registered secondary metric).** Learned direction: FF++ test ECE 18.38 vs 10.30 (Δ −8.08 [−8.56, −6.87]) |
 > | Per-generator scalars help calibration | Small: ECE 11.64 vs 10.30 (Δ −1.34 [−1.80, −0.62]); no AUC effect |
+>
+> **Amendment 2026-12-16 — after EXP-M33 (PEFT Pareto) and EXP-M34 (CPU diagnostics):**
+>
+> | Claim | Status |
+> |---|---|
+> | Better calibrated than PEFT at a matched budget (~100k) | **Supported (pre-registered C1).** ECE 10.30 vs LoRA 11.99, adapters 14.22, VPT-deep 16.64; all CIs below 0 (LoRA: −1.69 [−2.50, −0.33]) |
+> | More accurate on seen generators than PEFT at a matched budget | **Not supported (pre-registered C2): parity.** LoRA −0.61 [−1.34, 0.11], adapters +0.11 [−0.50, 0.78], VPT-deep −0.25 [−0.90, 0.37] |
+> | Seen-generator accuracy above the LN + linear baselines | **Qualified.** Significant on the LOGO pooled test (+1.09 [0.53, 1.64] vs λ=∞); on the standard fold +0.54 [−0.12, 1.13] vs λ=∞, +0.78 [0.12, 1.36] vs Arch1 |
+> | Pareto efficiency at ~100k | Descriptive: no model with P ≤ 102,402 is better on both seen AUC and ECE; LoRA at 4× P (one seed) is |
+> | DF-40 as an independent cross-dataset result | **No.** DF-40 shares source videos with FF++ (EXP-M34); report it as generator shift |
+> | Fairness across ethnicities (FakeAVCeleb) | Not claimed. Arch4C is slightly lower than both baselines in every group |
 
 ---
 

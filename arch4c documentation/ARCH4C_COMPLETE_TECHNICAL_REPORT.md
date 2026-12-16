@@ -58,6 +58,42 @@
 >
 > Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6g; record: `ARCH4C_EXPERIMENT_LOG.md` (EXP-M32).
 
+> **Amendment 2026-12-16 (new §6h–§6i; EXP-M33 PEFT Pareto and EXP-M34 CPU diagnostics; architecture and locked recipe
+> unchanged. New training runs: 15 PEFT baselines — LoRA, adapters, VPT-deep — none of Arch4C).**
+> 1. **PEFT at a matched budget (EXP-M33, pre-registered; ~100k parameters: PEFT P = 100,354, Arch4C 102,402; paired video
+>    bootstrap, B = 1000, seeds averaged).** All PEFT models use the λ=∞ recipe with frozen LayerNorms and no per-method tuning.
+>    - **C1 calibration — supported.** FF++ test video ECE: Arch4C 10.30, LoRA 11.99, adapters 14.22, VPT-deep 16.64;
+>      Δ = −1.69 [−2.50, −0.33], −3.93 [−4.69, −2.52], −6.34 [−7.08, −4.85].
+>    - **C2 seen-generator accuracy — not supported (parity).** Δ seen AUC = −0.61 [−1.34, 0.11] (LoRA), +0.11 [−0.50, 0.78]
+>      (adapters), −0.25 [−0.90, 0.37] (VPT-deep). LoRA has the higher point estimate.
+>    - Secondary (no multiplicity correction): Arch4C is higher on DFD than all three (+0.75 to +1.70, CIs exclude 0) and on
+>      FaceShifter than adapters (+4.11 [1.98, 6.30]) and VPT-deep (+2.77 [0.59, 5.09]); LoRA is higher on NT
+>      (Δ −2.37 [−4.92, −0.01]). No model with P ≤ 102,402 is better than Arch4C on both seen AUC and ECE; LoRA at
+>      4× the parameters (one seed) is.
+>    - Clarification of the seen-generator claim: the CI that excludes 0 is the **LOGO 5-fold pooled** one (+1.09 [0.53, 1.64]
+>      vs λ=∞, EXP-M31). On the standard fold alone, Arch4C − λ=∞ = +0.54 [−0.12, 1.13] (CI contains 0) and Arch4C − Arch1 =
+>      +0.78 [0.12, 1.36] (EXP-M33 reference rows).
+> 2. **Diagnostics (EXP-M34, descriptive).**
+>    - **DF-40 shares source videos with FF++** (limitation g confirmed): 441 exact and up to 3,987 near-duplicate crops of
+>      7,963, mostly matching FF++ *train* frames; DF-40 real videos match FF++ originals with the same id. Removing all flagged
+>      samples moves DF-40 AUC from ≈92.3 to ≈93.0 for every model, without changing the comparison. DF-40 is therefore
+>      reported as *new generators on FF++ sources* (generator shift), not as an independent dataset.
+>    - **M0 crop geometry** (limitation j narrowed): the M0 example table was a display bug (all six example frames are 640×480).
+>      A real but smaller issue: in 279 Face2Face and NeuralTextures videos the frames are up to ~4% narrower than the
+>      target's and the boxes were rescaled; whether this affects the crops or the results is not measured.
+>    - **FakeAVCeleb breakdown** (limitation e resolved): Arch4C is slightly lower than both baselines in every category and
+>      ethnicity (largest gap East Asian, 93.35 vs 95.05 for λ=∞); at 0.5 it flags more videos as fake (TPR 85–88% vs 77–86%,
+>      FPR on real videos 7–10% vs 3–7%).
+>    - **AP / EER / threshold metrics** exported for FF++, DFD and UADFV. At 0.5, Arch4C's balanced accuracy on NT and FSh is
+>      7.6–10.2 points above both baselines with a smaller seed spread (descriptive, no CIs).
+>
+> **Resulting framing:** the best-supported contribution is **in-domain calibration at ~100k parameters** — better than the LN +
+> linear baselines, LoRA, adapters and VPT-deep at a matched budget (comparable to label smoothing + post-hoc TS), and attributed
+> to the fixed prototype direction. Seen-generator accuracy is above the LN + linear baselines on the LOGO pooled test but at
+> parity with PEFT. Cross-generator and cross-dataset superiority are not claimed.
+>
+> Full tables: `ARCH4C_EXPERIMENTAL_STATUS.md` §6h–§6i; records: `ARCH4C_EXPERIMENT_LOG.md` (EXP-M33, EXP-M34).
+
 ---
 
 ## 0. Repository investigation summary
@@ -416,6 +452,10 @@ See `ARCH4C_EXPERIMENTAL_STATUS.md` for full tables.
 > *Amendment 2026-12-15 (EXP-M32):* with a paired video bootstrap the NT difference is +1.91 [−0.39, 4.11] vs λ=∞ (CI contains 0)
 > and +2.97 [0.79, 4.94] vs Arch1. Neither the fixed prototype direction nor the per-generator scalars is necessary for NT AUC.
 
+> *Amendment 2026-12-16 (EXP-M33):* at ~100k parameters LoRA-S reaches seen 97.46±0.12 and NT 91.80±0.19, so the headline AUCs
+> are at parity with PEFT (seen Δ −0.61 [−1.34, 0.11]); Arch4C's FF++ test ECE (10.30) is lower than LoRA (11.99), adapters (14.22)
+> and VPT-deep (16.64), all CIs below 0. DF-40 shares source videos with FF++ (EXP-M34) and is reported as generator shift.
+
 **Loss ablation:** PSC_BGTC best on NT/DFD among L0/PSC/BGTC/joint.
 
 **Celeb-DF (M22b, full set):** Arch4C trails λ=∞/Arch1 on AUC with n=2 seeds; high precision / lower recall@0.5 — calibration story. **Not** yet a locked paper number without seed0 + protocol note.
@@ -490,6 +530,9 @@ Do **not** claim ablations completed unless rows exist in artifacts.
   *Amendment 2026-12-14:* LOGO over all five generators (EXP-M31) puts Arch4C at parity with λ=∞ and Arch1 on unseen
   generators. Cross-generator generalisation is not a contribution.
 - *Amendment 2026-12-15:* the NT gain over λ=∞ is not significant at the test-set level (+1.91 [−0.39, 4.11], EXP-M32).
+- *Amendment 2026-12-16:* PEFT baselines at a matched budget (EXP-M33) match Arch4C's seen-generator AUC (LoRA is higher on NT);
+  Arch4C keeps the calibration advantage. DF-40 overlaps FF++ sources (EXP-M34), so it is not an independent cross-dataset test.
+  279 Face2Face/NeuralTextures videos have narrower frames than their targets; the effect on their crops is not measured.
 
 **Optimization**
 
