@@ -1277,7 +1277,7 @@ appear to be built on FF++ pairs as well.
 | Experiment ID | EXP-M36 (GPU inference only; no training, no weight change) |
 | Notebooks | `M36a.ipynb` (GPU scoring, gates); `M36b.ipynb` (CPU analysis, decisions; built after M36a has run) |
 | Date built | M36a 2026-12-16 (approved by the user: "Build M36 first") |
-| Execution status | M36a built 2026-12-16; CPU logic unit-tested locally (frame cap, M0 box, corrected box). **M36a executed 2026-12-16 on CDAC, gates G1–G3 passed** (see "M36a execution" below). M36b built 2026-12-16, dry-run on synthetic data; **not executed** |
+| Execution status | M36a built 2026-12-16; CPU logic unit-tested locally (frame cap, M0 box, corrected box). **M36a executed 2026-12-16 on CDAC, gates G1–G3 passed** (see "M36a execution" below). M36b built 2026-12-16, dry-run on synthetic data; **M36b executed 2026-12-16** (results below) |
 | Follows | EXP-M35 D (PEFT external ECE on 2 of 8 datasets only), EXP-M35 B.1 (affected F2F/NT frames are centre crops) |
 
 ### Part 1 — PEFT runs on the 6 remaining external datasets
@@ -1333,3 +1333,61 @@ appear to be built on FF++ pairs as well.
   fixed in M36b before execution (not spelled out above): one bootstrap generator (BOOT_SEED 0) drawn in the dataset order
   DFD, UADFV, Celeb-DF, WildDeepfake, PolyGlotFake, FakeAVCeleb, OpenForensics, DF-40 (reals before fakes); for R one
   generator drawn F2F then NT. Consistency check: M36b must reproduce the M35 D DFD/UADFV ECE of every run exactly.
+
+### Results (EXP-M36, from the executed M36b, committed by the user)
+Checks: units and labels identical across all 24 prediction sets in every dataset; M35 D DFD/UADFV ECE reproduced for all
+48 runs (max |Δ| 3.6e-15). Units: DFD 3,431 (363 real), UADFV 98 (49), Celeb-DF 518 (178), WildDeepfake 174 (93),
+PolyGlotFake 14,367 (762), FakeAVCeleb 21,560 (1,000), OpenForensics 48,609 (24,489), DF-40 7,963 (3,988).
+
+**C3 — NOT SUPPORTED.** Mean video-level ECE over the 8 external datasets (seeds averaged):
+
+| Comparison | Arch4C | Other | Δ | 95% CI | Reading |
+|---|---|---|---|---|---|
+| Arch4C − LoRA-S (decision) | 14.38 | 14.13 | +0.25 | [−0.35, 0.81] | no difference shown |
+| Arch4C − Adapter-S (decision) | 14.38 | 16.17 | −1.78 | [−2.37, −1.20] | Arch4C lower |
+| Arch4C − VPT-deep-S (decision) | 14.38 | 17.60 | −3.22 | [−3.98, −2.81] | Arch4C lower |
+| Arch4C − λ=∞ | 14.38 | 14.79 | −0.40 | [−0.92, −0.07] | Arch4C lower |
+| Arch4C − Arch1 | 14.38 | 16.55 | −2.17 | [−2.73, −1.84] | Arch4C lower |
+| Arch4C − LoRA-M / Adapter-M (1 seed) | 14.38 | 13.89 / 14.02 | +0.50 / +0.37 | [−0.27, 1.08] / [−0.30, 1.00] | no difference shown |
+| Arch4C − LoRA-L / Adapter-L / VPT-M / VPT-L (1 seed) | 14.38 | 16.42 / 15.30 / 16.67 / 17.81 | −2.04 / −0.92 / −2.29 / −3.42 | all CIs below 0 | Arch4C lower |
+
+The rule needed all three S comparisons below 0; LoRA-S is not (point estimate favours LoRA-S).
+
+Secondary (no decision):
+- Per-dataset ECE is heterogeneous. Arch4C is far better on PolyGlotFake (25.06 vs 27.25–41.65 for every other model) and
+  OpenForensics (3.89 vs 8.95–24.51), and the worst of all 12 models on UADFV (20.38 vs 6.19–13.41). vs LoRA-S: Arch4C
+  lower on WildDeepfake, PolyGlotFake, OpenForensics; higher on DFD, UADFV, FakeAVCeleb, DF-40; Celeb-DF CI includes 0.
+- Mean P(fake) on real units: Arch4C 0.36 averaged over the 8 datasets, the highest of the 12 models (others 0.21–0.31).
+  Arch4C's probabilities lean towards "fake" on external data, which helps ECE on fake-majority sets and hurts it on
+  well-separated balanced sets (UADFV). Mean ECE over datasets of different class balance mixes these effects.
+- Mean Brier (8): Arch4C 11.67, lowest point value of the 12 models; lower than λ=∞ (−0.66 [−0.87, −0.47]), Arch1
+  (−1.78), LoRA-S (−0.39 [−0.69, −0.08]), Adapter-S (−1.61), VPT-deep-S (−2.94), all CIs below 0; vs LoRA-M −0.30
+  [−0.69, 0.08] and Adapter-M −0.07 [−0.43, 0.30] no difference shown.
+- Mean AUC (8): Arch4C 91.72; λ=∞ 91.73 (Δ −0.01 [−0.33, 0.32]); Arch1 92.14 (−0.43 [−0.74, −0.11]); LoRA-S 92.17
+  (−0.45 [−0.90, −0.05]); Adapter-S 91.07 (+0.65 [0.20, 1.13]); VPT-deep-S 90.56 (+1.16 [0.66, 1.64]); M budgets
+  92.03 / 91.99 / 91.24; L budgets 90.63 / 90.50 / 89.61.
+- Frame cap (baselines, capped vs all rows): ECE changes ≤ 0.76, AUC ≤ 0.47; the order of Arch4C, λ=∞, Arch1 is unchanged.
+
+**R — NOT INDICATED for F2F or NT.** Δ_R = AUC(corrected) − AUC(M0 crops), affected fakes vs the 140 test reals:
+
+| | Arch4C | λ=∞ | Arch1 | LoRA-S | Adapter-S | VPT-deep-S |
+|---|---|---|---|---|---|---|
+| F2F (43) | −0.04 [−0.16, 0.02] | −0.08 [−0.20, 0.00] | −0.06 [−0.22, 0.06] | −0.02 [−0.08, 0.00] | −0.01 [−0.07, 0.04] | −0.06 [−0.16, 0.00] |
+| NT (43) | −0.73 [−1.93, 0.20] | −0.50 [−1.36, 0.19] | −0.73 [−1.67, 0.24] | −0.55 [−0.93, −0.18] | −0.55 [−1.09, −0.09] | −0.41 [−0.93, 0.11] |
+
+AUC on M0 crops: F2F 99.35–99.83 (near ceiling); NT 83.74–89.96. Mean P(fake) of the affected fakes falls slightly on the
+corrected crops for every model (−0.005 to −0.013; CI below 0 for all except λ=∞ on NT).
+
+### Conclusions (EXP-M36)
+1. **External calibration vs PEFT is not a headline.** At ~100k parameters Arch4C is better calibrated externally than
+   Adapter-S and VPT-deep-S and the two full-LN baselines, but not than LoRA-S (or LoRA-M / Adapter-M). The calibration claim
+   stays as pre-registered: **in-domain (FF++)**; externally Arch4C is "among the best-calibrated, not uniquely so".
+2. Per-dataset ECE differences are large and of both signs; they track Arch4C's higher P(fake) on real data (a bias/prior
+   effect), not a uniform calibration advantage. This should be stated whenever external ECE is reported.
+3. Mean Brier favours Arch4C against every S-budget model and both baselines; this is a secondary, not pre-registered
+   result and may be reported only as such.
+4. **The M0 crop stretch is not a usable cue** at the pre-registered level. Correcting it lowers fake scores slightly and
+   consistently (and lowers NT AUC by ~0.5–0.7 with CIs including 0 for the decision models), so a weak dependency cannot
+   be excluded; by the pre-registered caveat it could also be the train/test mismatch. Because the NT change is similar for
+   Arch4C and Arch1 (−0.73 each), it does not explain the Arch4C − Arch1 NT gain (EXP-M35 A). Disclose the defect and this
+   test in the paper.

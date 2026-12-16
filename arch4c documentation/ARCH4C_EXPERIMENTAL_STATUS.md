@@ -4,7 +4,8 @@
 
 Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22a`/`M22b`/`M22c` notebook outputs (Celeb-DF),
 `M23b`–`M27b` (external datasets), `M28a`/`M28b`/`M28c`/`M29` (post-lock evaluation), `M30a`–`M30c` (label smoothing),
-`M31a`–`M31c` (LOGO), `M32a`–`M32b` (component ablations), `M33a`–`M33b` (PEFT Pareto), `M34` (CPU diagnostics); see `ARCH4C_EXPERIMENT_LOG.md`.
+`M31a`–`M31c` (LOGO), `M32a`–`M32b` (component ablations), `M33a`–`M33b` (PEFT Pareto), `M34` (CPU diagnostics), `M35` (CPU follow-up checks), `M36a`–`M36b` (PEFT external
+calibration, corrected re-crop test); see `ARCH4C_EXPERIMENT_LOG.md`.
 
 > **Amendment 2026-12-11.** Every reported Arch4C number now uses the **exact** training-set prototypes (EXP-M29).
 > M18 reports FF++/DFD/UADFV with exact prototypes, but `last.pt` keeps the EMA prototypes, so M22b–M27b had scored the
@@ -82,6 +83,34 @@ Artifacts: `runs/paper_tables/*.csv|json`, `M18`/`M19`/`M20`/`M21` lineage, `M22
 > linear baselines, LoRA, adapters and VPT-deep at a matched budget (comparable to label smoothing + post-hoc TS), and attributed
 > to the fixed prototype direction. Seen-generator accuracy is above the LN + linear baselines on the LOGO pooled test but at
 > parity with PEFT. Cross-generator and cross-dataset superiority are not claimed.
+
+> **Amendment 2026-12-16 (b) (new §6j–§6k; EXP-M35 CPU follow-up checks and EXP-M36 PEFT external calibration + corrected
+> re-crop test; no training, architecture and locked recipe unchanged).**
+> 1. **External calibration vs PEFT (EXP-M36, pre-registered C3) — not supported.** Mean video ECE over the 8 external
+>    datasets (PolyGlotFake and FakeAVCeleb capped at 8 frames per video for every model; seeds averaged): Arch4C 14.38,
+>    LoRA-S 14.13, Adapter-S 16.17, VPT-deep-S 17.60, λ=∞ 14.79, Arch1 16.55. Arch4C − LoRA-S +0.25 [−0.35, 0.81] (no
+>    difference); − Adapter-S −1.78 [−2.37, −1.20]; − VPT-deep-S −3.22 [−3.98, −2.81]. LoRA-M (13.89) and Adapter-M (14.02),
+>    one seed, are also level with Arch4C.
+>    - Per-dataset ECE differences are large and of both signs: Arch4C is the best of 12 models on PolyGlotFake (25.06) and
+>      OpenForensics (3.89) and the worst on UADFV (20.38). Arch4C gives real videos the highest mean P(fake) of all models
+>      (0.36 averaged over the 8 datasets vs 0.21–0.31), which lowers ECE on fake-majority datasets and raises it on balanced,
+>      well-separated ones. External ECE must be reported with this caveat.
+>    - Secondary (not pre-registered): mean Brier (8) Arch4C 11.67, the lowest point value of the 12 models, CIs below 0 vs
+>      every S-budget model and both baselines (vs LoRA-S −0.39 [−0.69, −0.08]); mean AUC (8) 91.72, level with λ=∞ (91.73),
+>      below Arch1 (−0.43 [−0.74, −0.11]) and LoRA-S (−0.45 [−0.90, −0.05]), above Adapter-S (+0.65) and VPT-deep-S (+1.16).
+> 2. **M0 crop defect (EXP-M35 B.1, EXP-M36 R).** The 279 narrower F2F/NT frames are **centre crops** of the original (278/279
+>    videos per generator), so M0's width-only box scaling stretched those fake crops horizontally by ≈ 1–6% (median ≈ 2.7%):
+>    558 of 6,000 FF++ videos, 43 of 140 test videos per generator. Re-cropping them correctly and re-scoring (EXP-M36 R)
+>    changes AUC vs the 140 test reals by −0.04 to −0.08 (F2F) and −0.50 to −0.73 (NT) for Arch4C, λ=∞ and Arch1, all CIs
+>    containing 0: **no geometry cue** (pre-registered). Fake scores fall slightly on the corrected crops (−0.005 to −0.013), so
+>    a weak dependency cannot be excluded. Arch4C's NT gain over Arch1 holds on the unaffected videos (+3.24 [1.29, 5.45],
+>    EXP-M35 A) and the NT change is the same for both (−0.73), so the defect does not explain it.
+> 3. **DF-40 real videos (EXP-M35 C):** 399 real videos = FF++ originals (286 train, 50 val, 63 test). Restricting the reals to
+>    FF++-test ids leaves DF-40 AUC at 92.22 / 92.17 / 91.48 (Arch4C / λ=∞ / Arch1) vs 92.33 / 92.34 / 92.11 with all reals.
+>
+> **Resulting framing:** in-domain (FF++) calibration at ~100k parameters remains the best-supported contribution. Externally
+> Arch4C is among the best-calibrated models (better than adapters, VPT-deep and the LN + linear baselines, level with LoRA),
+> not uniquely so; accuracy is at parity. The M0 crop defect must be disclosed together with the EXP-M36 re-crop test.
 
 ---
 
@@ -232,6 +261,9 @@ Source: `M28c.ipynb`, `runs/paper_tables/calibration_exact_*.csv`. ECE uses 15 b
 - **Pre-registered headline rule (EXP-M28) fails: C1d is 4 of 8, where ≥ 5 is required.** Calibration is reported as a qualified
   analysis result, not as a headline contribution.
 - With the EMA head (EXP-M28/M28b) the result had been negative (mean external ECE 18.28).
+- *Update 2026-12-16 (EXP-M36, §6k):* with the PEFT runs scored on all 8 datasets, Arch4C's mean external ECE (14.38, capped
+  rows) is level with LoRA-S (14.13; Δ +0.25 [−0.35, 0.81]) and lower than Adapter-S and VPT-deep-S. External ECE differences
+  track Arch4C's higher P(fake) on real videos (0.36 vs 0.21–0.31).
 
 ## 6d. Mechanism and geometry (EXP-M28)
 
@@ -378,6 +410,70 @@ e.g. 704 vs 720), the same 279 target videos in both. The M0 §2.2 table was a d
 
 ---
 
+## 6j. CPU follow-up checks (EXP-M35)
+
+Source: `M35` (no training, no GPU). Inputs: M34 geometry table, raw frames (`frames_all`), `faces/_boxes`, M28a / M33a / M29 /
+M27b predictions.
+
+- **A. Geometry cue (pre-registered): not indicated** for F2F or NT. Affected test fakes (43 per generator) vs unaffected (97),
+  each vs all 140 test reals: F2F Δ +0.84 to +1.21, but the same targets' DF/FS videos rise too (difference-in-differences
+  +0.41 to +0.68, CIs contain 0); NT Δ −3.91 to −4.78 (wide CIs). Arch4C − Arch1 on NT: unaffected **+3.24 [1.29, 5.45]**, all
+  +2.97 [1.07, 5.15]; Arch4C − λ=∞ on NT: all +1.91 [−0.19, 4.17].
+- **B.1 Raw frames:** 278/279 affected videos per generator are crop-like, 0 resize-like (median MAE: resize 13.55 vs crop 4.17
+  for F2F, 12.07 vs 1.82 for NT); crop offset / (w_target − w) median 0.5, i.e. centre crops. Width ratio 0.9412–0.9888
+  (median 0.9742). **B.2** (saved crops) is inconclusive by its gate (77% of controls unchanged, < 80%); descriptively the
+  affected crops are stretched by a median 1.0275.
+- **C. DF-40 reals:** 399 real videos — 286 FF++ train, 50 val, 63 test ids. DF-40 AUC with reals restricted to FF++-test ids:
+  92.22 / 92.17 / 91.48 (Arch4C / λ=∞ / Arch1) vs 92.33 / 92.34 / 92.11 with all reals.
+- **D. ECE on DFD / UADFV vs PEFT (exploratory):** superseded by the 8-dataset comparison in §6k.
+
+---
+
+## 6k. External calibration of the PEFT runs and corrected re-crop test (EXP-M36)
+
+Source: `M36a` (GPU inference only; gates G1–G3 passed: PEFT runs reproduce M33a exactly, re-implemented M0 crops identical,
+scores reproduce M28a / M33a to 2.7e-7), `M36b` (CPU analysis). PolyGlotFake and FakeAVCeleb: ≤ 8 evenly spaced frames per
+video for every model (cap effect on the baselines ≤ 0.76 ECE, ≤ 0.47 AUC, order unchanged). Video-level ECE (15 bins), ×100;
+seeds averaged (M and L budgets: seed 0).
+
+| model | DFD | UADFV | Celeb-DF | WildDF | PolyGlot* | FakeAVC* | OpenFor. | DF-40 | mean ECE | mean AUC | mean Brier |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Arch4C | 13.01 | 20.38 | 9.58 | 18.58 | **25.06** | 17.54 | **3.89** | 7.01 | 14.38 | 91.72 | **11.67** |
+| λ=∞ | 10.74 | 13.19 | 10.21 | 15.85 | 36.76 | 19.05 | 8.95 | 3.56 | 14.79 | 91.73 | 12.33 |
+| Arch1 | 16.07 | 11.10 | 10.88 | 12.39 | 41.65 | 21.71 | 10.48 | 8.13 | 16.55 | 92.14 | 13.45 |
+| LoRA-S | 10.82 | 13.41 | 8.45 | 22.25 | 27.25 | 12.24 | 13.54 | 5.06 | 14.13 | 92.17 | 12.06 |
+| Adapter-S | 12.99 | 11.64 | 13.10 | 19.20 | 34.86 | 15.44 | 15.34 | 6.77 | 16.17 | 91.07 | 13.27 |
+| VPT-deep-S | 19.10 | 8.40 | 16.49 | 12.98 | 38.81 | 20.91 | 16.82 | 7.28 | 17.60 | 90.56 | 14.61 |
+| LoRA-M | 18.34 | 11.97 | 7.89 | 15.69 | 28.53 | 10.30 | 13.24 | 5.12 | **13.89** | 92.03 | 11.97 |
+| Adapter-M | 15.40 | 9.53 | 8.00 | 16.78 | 29.85 | 10.64 | 17.12 | 4.81 | 14.02 | 91.99 | 11.73 |
+| VPT-deep-M | 20.26 | 7.82 | 11.87 | 13.69 | 39.51 | 16.17 | 17.17 | 6.87 | 16.67 | 91.24 | 13.81 |
+| LoRA-L | 17.51 | 12.02 | 8.49 | 19.24 | 31.19 | 13.97 | 18.24 | 10.71 | 16.42 | 90.63 | 13.94 |
+| Adapter-L | 17.07 | 11.57 | 8.21 | 14.90 | 29.64 | 11.70 | 19.60 | 9.69 | 15.30 | 90.50 | 13.01 |
+| VPT-deep-L | 20.70 | 6.19 | 9.41 | 15.66 | 38.80 | 16.15 | 24.51 | 11.03 | 17.81 | 89.61 | 14.92 |
+
+\* capped rows. Arch4C's mean ECE on all rows is 14.42 (§6c); 14.38 here is on the capped rows.
+
+- **C3 (pre-registered): not supported.** Arch4C − LoRA-S +0.25 [−0.35, 0.81]; − Adapter-S −1.78 [−2.37, −1.20]; − VPT-deep-S
+  −3.22 [−3.98, −2.81]; − λ=∞ −0.40 [−0.92, −0.07]; − Arch1 −2.17 [−2.73, −1.84] (class-stratified bootstrap per dataset,
+  B = 1000, replicates averaged over the 8 datasets).
+- Mean P(fake) on real videos (8-dataset mean): Arch4C 0.36, λ=∞ 0.28, Arch1 0.22, PEFT 0.21–0.31.
+- Secondary: mean Brier Arch4C − LoRA-S −0.39 [−0.69, −0.08], − Adapter-S −1.61, − VPT-deep-S −2.94, − λ=∞ −0.66, − Arch1 −1.78
+  (all CIs below 0); vs LoRA-M / Adapter-M CIs contain 0. Mean AUC Arch4C − LoRA-S −0.45 [−0.90, −0.05], − Arch1 −0.43
+  [−0.74, −0.11], − λ=∞ −0.01 [−0.33, 0.32], − Adapter-S +0.65 [0.20, 1.13], − VPT-deep-S +1.16 [0.66, 1.64].
+
+**R (pre-registered): no geometry cue.** 86 affected test videos (43 F2F, 43 NT) re-cropped with the original's box shifted by
+the crop offset (scale vs the original's crop: M0 1.0275, corrected 1.0). Δ_R = AUC(corrected) − AUC(M0 crops) vs the 140
+test reals, seeds averaged:
+
+| | Arch4C | λ=∞ | Arch1 | LoRA-S | Adapter-S | VPT-deep-S |
+|---|---|---|---|---|---|---|
+| F2F | −0.04 [−0.16, 0.02] | −0.08 [−0.20, 0.00] | −0.06 [−0.22, 0.06] | −0.02 [−0.08, 0.00] | −0.01 [−0.07, 0.04] | −0.06 [−0.16, 0.00] |
+| NT | −0.73 [−1.93, 0.20] | −0.50 [−1.36, 0.19] | −0.73 [−1.67, 0.24] | −0.55 [−0.93, −0.18] | −0.55 [−1.09, −0.09] | −0.41 [−0.93, 0.11] |
+
+Mean P(fake) of the affected fakes is slightly lower on the corrected crops for every model (−0.005 to −0.013).
+
+---
+
 ## 7. Metrics availability matrix
 
 | Metric | FF++ / DFD / UADFV (M18–M21) | Celeb-DF (M22b) |
@@ -412,12 +508,16 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 > - **f. OpenForensics:** images where no face was found (1,724) are excluded (largest-face protocol).
 > - **g. DF-40:** possible source overlap with FF++ has not been checked. *Update 2026-12-16:* confirmed (EXP-M34, §6i): DF-40 shares
 >   source videos with FF++ (441 exact, up to 3,987 near-duplicate crops); AUC and the comparison are unchanged without them. DF-40
->   measures generator shift on FF++ sources, not dataset shift.
+>   measures generator shift on FF++ sources, not dataset shift. *Update 2026-12-16 (b):* DF-40's 399 real videos are FF++ originals
+>   (286 train / 50 val / 63 test ids); with FF++-test-id reals only, AUC is unchanged (EXP-M35 C, §6j).
 > - **h. Perturbations** are crop-level (JPEG / blur / downscale on 224 px crops), not FF++ c40; c40 and DFDC are not on CDAC.
 > - **i. PEFT (LoRA / adapter / VPT) baselines** have not been run. *(Label smoothing: done, EXP-M30, §6e.)* *Update 2026-12-16:* done
->   (EXP-M33, §6h): better calibrated at ~100k parameters, parity on seen AUC; one seed at the M and L budgets.
+>   (EXP-M33, §6h): better calibrated at ~100k parameters, parity on seen AUC; one seed at the M and L budgets. *Update 2026-12-16 (b):*
+>   the calibration advantage over PEFT is in-domain only; on the 8 external datasets Arch4C is level with LoRA-S (EXP-M36, §6k).
 > - **j. M0 crop geometry:** in the M0 example video, reals are 1280×720 and fakes 656×480, and fakes reuse the original's boxes (`full frames=False`); not yet verified. *Update 2026-12-16:* the example was a display bug
 >   (EXP-M34, §6i). Remaining issue: 279 F2F/NT videos have frames up to ~4% narrower than the target's and rescaled boxes; effect not measured.
+>   *Update 2026-12-16 (b):* those frames are centre crops (EXP-M35 B.1), so M0 stretched 558 fake videos' crops by ≈ 1–6% (median ≈ 2.7%);
+>   a corrected re-crop of the 86 affected test videos shows no geometry cue (EXP-M36 R, §6k). Disclose as a data-preparation defect.
 
 1. **Celeb-DF:** ranking flips (λ=∞ ≥ Arch1 > Arch4C on AUC on full set); run **M22c** for paper-protocol numbers on the official test list.
 2. **FSh:** no clear Arch4C win vs Arch1.
@@ -446,6 +546,7 @@ As implemented: train fixed **10 epochs**; report **final** `predict_probs` vide
 - [x] PEFT Pareto study (LoRA / adapter / VPT) — needs training. *(EXP-M33: C1 calibration supported, C2 accuracy parity.)*
 - [x] DF-40 overlap with FF++ (limitation g). *(EXP-M34 §C: overlap confirmed; AUCs unchanged without it.)*
 - [x] M0 crop geometry (limitation j). *(EXP-M34 §D: display bug; 279 F2F/NT videos narrower.)*
-- [ ] Optional: effect of the 279 narrower F2F/NT videos on AUC; DF-40 real ids vs FF++ splits; ECE on DFD/UADFV vs PEFT (CPU, existing predictions).
+- [x] Optional: effect of the 279 narrower F2F/NT videos on AUC; DF-40 real ids vs FF++ splits; ECE on DFD/UADFV vs PEFT (CPU, existing predictions). *(EXP-M35: no cue; DF-40 AUC unchanged with test-id reals.)*
+- [x] External calibration of the PEFT runs on all 8 datasets; corrected re-crop of the affected test videos. *(EXP-M36: C3 not supported, level with LoRA-S; R: no geometry cue.)*
 - [ ] Literature comparison table with verified citations and matched protocols.
 - [ ] Confirm local sync of `runs/m22b/` and `celebdf_*.csv` into the working tree for archival.

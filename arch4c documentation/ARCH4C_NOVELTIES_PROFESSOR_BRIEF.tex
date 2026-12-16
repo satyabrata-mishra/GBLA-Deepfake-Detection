@@ -94,6 +94,25 @@ videos have frames up to \(\sim\)4\% narrower than the target's (effect not meas
 \end{itemize}
 Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M33, EXP-M34).
 \end{minipage}}
+
+\medskip
+\noindent\fcolorbox{red!55!black}{yellow!7}{\begin{minipage}{0.96\linewidth}\small
+\textbf{Amendment 2026-12-16 (b) (EXP-M35 CPU follow-up checks and EXP-M36 PEFT external calibration + corrected re-crop test; no training; architecture and locked recipe unchanged).}
+\begin{itemize}[leftmargin=4mm,itemsep=1pt,topsep=2pt]
+\item \textbf{External calibration vs PEFT (pre-registered C3): not supported.} Mean video ECE over the 8 external datasets (PolyGlotFake and FakeAVCeleb capped at 8 frames per video for every model):
+Arch4C \(14.38\), LoRA-S \(14.13\), Adapter-S \(16.17\), VPT-deep-S \(17.60\), \(\lambda{=}\infty\) \(14.79\), Arch1 \(16.55\).
+\(\Delta\) (Arch4C\(-\)method): \(+0.25\,[-0.35,0.81]\) LoRA-S, \(-1.78\,[-2.37,-1.20]\) Adapter-S, \(-3.22\,[-3.98,-2.81]\) VPT-deep-S. LoRA-M and Adapter-M (one seed) are also level.
+\item \textbf{Per-dataset ECE has both signs:} Arch4C is best of 12 models on PolyGlotFake (25.06) and OpenForensics (3.89) and worst on UADFV (20.38); it gives real videos the highest
+mean \(P(\text{fake})\) (0.36 vs 0.21--0.31), which lowers ECE on fake-majority sets and raises it on balanced, well-separated ones.
+Secondary (not pre-registered): lowest mean external Brier (11.67, CIs below 0 vs every S-budget model and both baselines); mean external AUC 91.72, level with \(\lambda{=}\infty\), slightly below LoRA-S and Arch1.
+\item \textbf{M0 crop defect:} the 279 narrower Face2Face/NeuralTextures frames are centre crops of the originals (278/279 per generator), so M0's width-only box scaling stretched those fake crops by
+\(\approx\)1--6\% (median \(\approx\)2.7\%; 558 of 6{,}000 videos). Re-cropping the 86 affected test videos correctly (pre-registered R) changes AUC by \(-0.04\) to \(-0.08\) (F2F) and \(-0.50\) to \(-0.73\) (NT)
+for Arch4C, \(\lambda{=}\infty\) and Arch1, all CIs containing 0: no geometry cue. Arch4C's NT gain over Arch1 holds on unaffected videos (\(+3.24\,[1.29,5.45]\)).
+\item \textbf{DF-40 reals} are FF++ originals (286 train, 50 val, 63 test ids); with FF++-test-id reals only, DF-40 AUC is unchanged (Arch4C 92.22 vs 92.33).
+\item \textbf{Framing:} in-domain (FF++) calibration at \(\approx\)100k parameters remains the best-supported contribution; externally Arch4C is among the best-calibrated models (level with LoRA), not uniquely so; accuracy at parity. The crop defect is disclosed with the re-crop test.
+\end{itemize}
+Where this document says otherwise, this box takes precedence. Records: \texttt{arch4c documentation/ARCH4C\_EXPERIMENT\_LOG.md} (EXP-M35, EXP-M36).
+\end{minipage}}
 \medskip
 
 

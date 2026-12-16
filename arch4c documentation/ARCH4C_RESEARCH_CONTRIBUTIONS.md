@@ -45,6 +45,16 @@ Primary evidence: `M15c`–`M21`, `docs4/arch4c_score_space.tex`, `runs/paper_ta
 > | Pareto efficiency at ~100k | Descriptive: no model with P ≤ 102,402 is better on both seen AUC and ECE; LoRA at 4× P (one seed) is |
 > | DF-40 as an independent cross-dataset result | **No.** DF-40 shares source videos with FF++ (EXP-M34); report it as generator shift |
 > | Fairness across ethnicities (FakeAVCeleb) | Not claimed. Arch4C is slightly lower than both baselines in every group |
+>
+> **Amendment 2026-12-16 (b) — after EXP-M35 (CPU follow-up checks) and EXP-M36 (PEFT external calibration, re-crop test):**
+>
+> | Claim | Status |
+> |---|---|
+> | Better calibrated than PEFT on the 8 external datasets (~100k) | **Not supported (pre-registered C3).** Mean ECE 14.38 vs LoRA-S 14.13 (+0.25 [−0.35, 0.81]); lower than Adapter-S (−1.78) and VPT-deep-S (−3.22), CIs below 0 |
+> | Calibration advantage over PEFT | **In-domain (FF++) only.** Externally: among the best-calibrated, not uniquely so; per-dataset ECE follows Arch4C's higher P(fake) on reals (0.36 vs 0.21–0.31) |
+> | Lowest external Brier score | Secondary, not pre-registered: 11.67, CIs below 0 vs every S-budget model and both baselines; level with LoRA-M / Adapter-M |
+> | Results free of the M0 crop defect | **Tested (pre-registered R): no geometry cue.** 558 F2F/NT fake videos have crops stretched by ≈ 2.7%; correcting the affected test crops changes AUC by ≤ 0.08 (F2F) and ≤ 0.73 (NT), CIs contain 0. Must be disclosed |
+> | DF-40 AUC inflated by FF++ reals seen in training | **No.** With FF++-test-id reals only: 92.22 vs 92.33 (Arch4C); comparison unchanged |
 
 ---
 

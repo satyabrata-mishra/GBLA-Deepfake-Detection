@@ -39,6 +39,14 @@
 > - The M0 crop-geometry concern was a display bug; 279 F2F/NT videos have narrower frames (effect not measured).
 > - Net: the defensible claim is calibration at a PEFT-scale budget, from a fixed prototype head; accuracy is competitive, not better.
 
+> **Amendment 2026-12-16 (b) (EXP-M35 CPU checks, EXP-M36 PEFT external calibration and re-crop test).**
+> - On the 8 external datasets Arch4C's mean ECE (14.38) is level with LoRA-S (14.13) and lower than adapters (16.17) and VPT-deep
+>   (17.60): the pre-registered external claim is not supported. Arch4C rates real videos as more fake than every other model.
+> - Secondary: lowest mean external Brier (11.67); mean external AUC 91.72, level with λ=∞, slightly below LoRA-S and Arch1.
+> - Data defect: in 558 F2F/NT videos M0 stretched the fake crops by ≈ 2.7% (the frames are centre crops). A corrected re-crop of
+>   the affected test videos shows no geometry cue; the NT gain over Arch1 holds on unaffected videos. To be disclosed.
+> - Net: in-domain calibration at a PEFT-scale budget; externally among the best-calibrated models, with accuracy at parity.
+
 ---
 
 1. **Score-space generator-private latent \((m_g,\rho_g)\).**  
