@@ -1148,7 +1148,7 @@ across groups (93.35–97.32 for Arch4C) is larger than the spread across models
 | Experiment ID | EXP-M35 (checks on existing files; no training, no GPU, no model change) |
 | Notebook | `M35.ipynb` (CPU) |
 | Date built | 2026-12-16 (approved by the user: "Yes, build M35") |
-| Execution status | Built and dry-run on a synthetic tree 2026-12-16; **not executed** |
+| Execution status | Built and dry-run on a synthetic tree 2026-12-16; **executed 2026-12-16** (results below) |
 | Follows | EXP-M34 D (279 F2F/NT videos with a narrower frame), EXP-M34 C (DF-40 shares FF++ sources), EXP-M33 (ECE on FF++ only) |
 
 ### Clarification of EXP-M34 D (code reading, 2026-12-16)
@@ -1193,3 +1193,120 @@ cross-misclassification); the control pairs passed the gate (100%). Two method c
 before any real data was seen: (1) the expected scale is computed per pair from the integer box (with a fixed
 `w_target / w`, the rounding of small boxes was misread as a stretch); (2) the scale is chosen by normalised correlation
 instead of the whitened phase-peak height (the peak height gave many unclassified pairs).
+
+### Results (EXP-M35, executed 2026-12-16; from the notebook outputs)
+Inputs: helper self-test passed; FF++ ECE reproduced M33b for all six models (D.1 gate).
+
+**A. Affected vs unaffected videos (FF++ test).** 279 affected targets (F2F and NT identical); width ratio w/w_target
+0.9412–0.9888 (median 0.9742). Test split: **43 affected / 97 unaffected** fakes per generator; 43 of 140 real test videos
+are affected targets.
+
+| Model | F2F Δ aff − unaff [CI] | F2F DiD vs DF/FS [CI] | NT Δ aff − unaff [CI] | NT DiD vs DF/FS [CI] |
+|---|---|---|---|---|
+| Arch4C | +1.01 [−0.17, 2.43] | +0.58 [−0.88, 2.11] | −4.78 [−12.05, 2.17] | −5.20 [−12.61, 1.78] |
+| λ=∞ | +1.21 [0.03, 2.55] | +0.68 [−0.71, 2.17] | −4.16 [−10.97, 2.72] | −4.69 [−11.62, 2.25] |
+| Arch1 | +0.84 [−0.16, 1.94] | +0.41 [−0.73, 1.58] | −3.91 [−12.22, 3.60] | −4.33 [−12.61, 3.07] |
+
+- **Pre-registered reading: geometry cue NOT INDICATED for F2F or NT** (no model has both CIs above 0). The affected F2F
+  fakes are slightly easier for every model (+0.8 to +1.2), but DF and FS videos of the same targets are too (+0.35 to
+  +0.71), so the DiD is +0.4 to +0.7 with CIs containing 0: a target effect, not a geometry effect. Affected NT fakes are
+  *harder* (−3.9 to −4.8, wide CIs). PEFT-S models: same pattern, no cue.
+- **Arch4C's NT gain is not driven by the affected videos.** Arch4C − λ=∞ on NT: affected +1.48 [−1.96, 4.80],
+  unaffected +2.10 [−0.14, 4.57], all +1.91 [−0.19, 4.17]. Arch4C − Arch1 on NT: affected +2.37 [−1.26, 6.44],
+  **unaffected +3.24 [1.29, 5.45]**, all +2.97 [1.07, 5.15]. The NT gain over Arch1 holds on the clean videos.
+  (The "all" CI vs λ=∞ differs slightly from EXP-M32's [−0.39, 4.11] because the replicates are drawn per subgroup here.)
+- Against PEFT-S on NT: LoRA-S and VPT-S are better on the affected NT videos (−3.84 [−7.84, −0.04], −3.80 [−7.55, −0.34]),
+  not on the unaffected ones; F2F differences are ≤ 0.54 in magnitude.
+
+**B.1 Raw frames: the F2F/NT frames are centre crops, not resizes.** 1,316 frame pairs, no unexpected size.
+- F2F: 278 of 279 videos crop-like, 0 resize-like, 1 mixed; NT: 278 / 0 / 1.
+- Median MAE (grey levels): resize 13.55 vs best crop 4.17 (F2F); resize 12.07 vs best crop 1.82 (NT). Control (unaffected
+  F2F, identity): median 1.28, 90th percentile 12.53; frame counts equal for 100% of control pairs.
+- Best crop offset / (w_target − w): mean 0.502, median 0.5, i.e. **centred crops**.
+- Consequence for M0 (by construction, given the crop): the saved fake crops of these 558 videos are horizontally stretched by
+  `s_crop` (median 1.0265 in B.2, i.e. ≈ 2.7%; from the width ratios, 1.1–6.3%) and shifted by `(1 − sx)(cx − w_target/2)`
+  frame pixels, which is small for centred faces.
+
+**B.2 Saved crops: INCONCLUSIVE by the pre-registered gate.** Control pairs classified unchanged: **77% (< 80%)** —
+DF of affected targets 191/200, unaffected F2F 118/200 (82 "other"; F2F alters the face, which the whole-crop
+registration does not mask). Per the rule, B.2 is not used as evidence; B.1 stands alone. Descriptively (not evidence):
+affected pairs 799 crop-consistent, 30 resize-consistent, 287 other; median ŝ = 1.0275 for both F2F and NT vs median
+s_crop 1.0265 and s_resize 1.0003; no control pair was crop-consistent. B.3: of 556 crop-like videos, 248 are
+crop-consistent in B.2, none resize-consistent; the rest are mixed/other.
+
+**C. DF-40 real videos.** All 3,988 real crops have a parsed id; **399 real videos: 286 from FF++ train, 50 val, 63 test**
+(DF-40 test: 216 / 37 / 47; DF-40 val: 70 / 13 / 16). Hash check: the nearest FF++ crop is from the same target (any
+category) for 87% of exact matches (d = 0), 77% at d 1–3, 55% at d > 3; from `original/<same id>` for 41% / 31% / 19%
+(F2F/NT fakes share the original's background, so a fake of the same target is often nearest). DF-40 AUC with reals
+restricted by FF++ split (all fakes kept), Arch4C / λ=∞ / Arch1: all 92.33 / 92.34 / 92.11; train-id reals 92.39 / 92.29 /
+92.17; val 92.13 / 92.88 / 92.55; **test-id reals (629 crops) 92.22 / 92.17 / 91.48**. Seeing the real videos in training
+does not inflate DF-40 AUC, and the model comparison does not change. Observation (not parsed or verified): DF-40 fake names
+look like `<generator><target>_<source><frame>`, e.g. `faceswap002_006…`, and 002_006 is an FF++ pair, so DF-40 fakes
+appear to be built on FF++ pairs as well.
+
+**D. ECE on DFD and UADFV (exploratory).** Arch4C / λ=∞ / Arch1 reproduce EXP-M28c R3 (DFD 13.01 / 10.74 / 16.07; UADFV
+20.38 / 13.19 / 11.10). New: the PEFT runs.
+- DFD: Arch4C (13.01) is **higher** than λ=∞ (+2.27 [1.84, 2.67]) and LoRA-S (+2.19 [1.74, 2.66]), equal to Adapter-S
+  (+0.02 [−0.46, 0.56]), lower than Arch1, VPT-S and every M/L run (−2.39 to −7.69, CIs below 0).
+- UADFV: Arch4C (20.38) is **higher than every model** (+6.97 to +14.19, all CIs above 0).
+- Mean P(fake) of real videos: Arch4C 0.29 (FF++), 0.32 (DFD), 0.37 (UADFV) vs 0.10–0.29 for every other model: Arch4C
+  scores real videos as more fake, which drives its external ECE on these two datasets (consistent with its higher
+  FakeAVCeleb FPR in EXP-M34 B).
+- PEFT larger budgets: better FF++ ECE (LoRA-M 9.64) but worse DFD ECE (17.5–20.7) than S.
+- Scope: the pre-registered external calibration measure (EXP-M28c) is the mean over 8 external datasets; the PEFT runs were
+  scored on DFD and UADFV only, so **the external calibration comparison with PEFT is incomplete** (6 datasets missing).
+
+### Conclusions (EXP-M35)
+1. **Limitation j is now characterised:** the 279 F2F/NT videos with a narrower frame are centre crops of the original
+   (B.1, 278/279 per generator); M0's width-only box scaling therefore stretched those fake crops horizontally by ≈ 1–6%
+   (median ≈ 2.7%). This is a real data-preparation defect affecting 558 of 6,000 FF++ videos (43 of 140 test videos per
+   generator for F2F and NT).
+2. **No measurable effect on the results:** the pre-registered cue test is negative for F2F and NT and for all models;
+   Arch4C's NT gain over Arch1 holds on the unaffected videos (+3.24 [1.29, 5.45]). The test cannot exclude a small cue
+   (≈ 40 videos per group); a direct test would re-crop the affected test videos correctly and re-score them (GPU inference).
+3. Limitation g is narrowed further: DF-40's real videos are FF++ originals, mostly from FF++ train (286/399), but restricting
+   to FF++-test reals leaves DF-40 AUC unchanged (≤ 0.63 change, comparison unchanged).
+4. Calibration claim scope: Arch4C's ECE advantage over PEFT is **in-domain (FF++)**; on DFD it is mixed and on UADFV
+   Arch4C is the worst-calibrated model, because it scores real videos higher. Any calibration headline must say
+   "in-domain", and the 8-dataset external comparison with the PEFT runs has not been made.
+
+## EXP-M36 — External calibration of the PEFT runs (8 datasets) and corrected re-crop test
+
+| Field | Value |
+|---|---|
+| Experiment ID | EXP-M36 (GPU inference only; no training, no weight change) |
+| Notebooks | `M36a.ipynb` (GPU scoring, gates); `M36b.ipynb` (CPU analysis, decisions; built after M36a has run) |
+| Date built | M36a 2026-12-16 (approved by the user: "Build M36 first") |
+| Execution status | M36a built 2026-12-16; CPU logic unit-tested locally (frame cap, M0 box, corrected box); **not executed** |
+| Follows | EXP-M35 D (PEFT external ECE on 2 of 8 datasets only), EXP-M35 B.1 (affected F2F/NT frames are centre crops) |
+
+### Part 1 — PEFT runs on the 6 remaining external datasets
+- Models: the 15 EXP-M33 runs (LoRA / adapter / VPT-deep; S × seeds 0–2, M and L × seed 0), rebuilt from `final_theta.pt`.
+- Datasets: Celeb-DF (official 518), WildDeepfake, PolyGlotFake, FakeAVCeleb, OpenForensics, DF-40, using the rows of M29's
+  Arch4C predictions. **PolyGlotFake and FakeAVCeleb: at most 8 evenly spaced frames per video** (by frame order), the same
+  rows for every model including Arch4C, λ=∞ and Arch1 (re-aggregated from their existing frame predictions). Reason:
+  ~3 h instead of ~9 h of GPU time. The cap's effect is reported by comparing the baselines' capped and full values.
+- Gate G1: every rebuilt run reproduces its own M33a FF++ test and UADFV predictions (|Δ video AUC| ≤ 0.05), else stop.
+
+### Part 2 — corrected re-crop of the affected test videos
+- The 86 affected F2F/NT test videos (43 each) are re-cropped from `frames_all` with the target box shifted by the B.1 crop
+  offset (same square size; shifted back inside the frame if needed), and scored with Arch4C (exact), λ=∞, Arch1 and the
+  PEFT-S runs, together with their existing M0 crops.
+- Gate G2: the re-implemented M0 crop reproduces the existing crops (mean |Δ| ≤ 0.5 grey levels per crop). Gate G3: scores
+  of the M0 crops reproduce the M28a / M33a FF++ test predictions (max |Δ frame prob| ≤ 0.01).
+
+### Pre-registered decisions (fixed before running; evaluated in M36b)
+- **C3 (external calibration vs PEFT at ~100k):** mean video-level ECE (15 bins) over the 8 external datasets (DFD, UADFV,
+  Celeb-DF 518, WildDeepfake, PolyGlotFake*, FakeAVCeleb*, OpenForensics, DF-40; * capped rows), seeds averaged.
+  **Supported** only if mean ECE(Arch4C) − mean ECE(method) < 0 with the 95% CI below 0 for each of LoRA-S, Adapter-S and
+  VPT-deep-S. Bootstrap: per dataset, units resampled with replacement stratified by class, B = 1000, BOOT_SEED 0, same
+  replicates for every model and seed; per replicate the 8 dataset ECEs are averaged. Not supported → the calibration
+  claim stays "in-domain (FF++)" and the external comparison with PEFT is reported as it comes out.
+- Secondary (reported, no decision): per-dataset ECE differences with CIs; mean external AUC difference with CI; Brier;
+  M and L budgets (one seed, descriptive); Arch4C − λ=∞ and − Arch1 on the same rows.
+- **R (geometry cue, direct test):** for F2F and NT separately, Δ_R = video AUC(corrected affected fakes vs the 140 real
+  test videos) − video AUC(M0 affected fakes vs the same reals), seeds averaged, paired bootstrap over videos (reals and
+  affected fakes resampled), B = 1000, BOOT_SEED 0. **A cue is indicated** for a generator if Δ_R < 0 with the CI below 0
+  for each of Arch4C, λ=∞ and Arch1 (correcting the stretch makes the fakes harder to detect). Mean P(fake) change and the
+  PEFT-S runs are reported as secondary. Caveat fixed in advance: the models were trained on stretched F2F/NT fakes, so a
+  drop could also reflect a small train/test mismatch; no drop means the stretch is not used.
