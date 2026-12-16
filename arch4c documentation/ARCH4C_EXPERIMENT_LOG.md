@@ -1277,7 +1277,7 @@ appear to be built on FF++ pairs as well.
 | Experiment ID | EXP-M36 (GPU inference only; no training, no weight change) |
 | Notebooks | `M36a.ipynb` (GPU scoring, gates); `M36b.ipynb` (CPU analysis, decisions; built after M36a has run) |
 | Date built | M36a 2026-12-16 (approved by the user: "Build M36 first") |
-| Execution status | M36a built 2026-12-16; CPU logic unit-tested locally (frame cap, M0 box, corrected box); **not executed** |
+| Execution status | M36a built 2026-12-16; CPU logic unit-tested locally (frame cap, M0 box, corrected box). **M36a executed 2026-12-16 on CDAC, gates G1–G3 passed** (see "M36a execution" below). M36b built 2026-12-16, dry-run on synthetic data; **not executed** |
 | Follows | EXP-M35 D (PEFT external ECE on 2 of 8 datasets only), EXP-M35 B.1 (affected F2F/NT frames are centre crops) |
 
 ### Part 1 — PEFT runs on the 6 remaining external datasets
@@ -1310,3 +1310,26 @@ appear to be built on FF++ pairs as well.
   for each of Arch4C, λ=∞ and Arch1 (correcting the stretch makes the fakes harder to detect). Mean P(fake) change and the
   PEFT-S runs are reported as secondary. Caveat fixed in advance: the models were trained on stretched F2F/NT fakes, so a
   drop could also reflect a small train/test mismatch; no drop means the stretch is not used.
+
+### M36a execution (2026-12-16, executed notebook committed by the user)
+- Environment: A100-SXM4-40GB, torch 2.6.0+cu124, open_clip 3.3.0, OpenCV 5.0.0, pandas 2.3.3.
+- §7.1 first failed (`StopIteration`): seed-0 λ=∞ / Arch1 checkpoints exist only in `runs/m4` (M20 reused them from M4).
+  Fixed with M28a's lookup order (M20, then M4); the executed run loaded `m4/gbla_{laminf,lam0.01}_ViT-L-14_seed0/last.pt`
+  for seed 0 and `m20/…/last.pt` for seeds 1–2, Arch4C from `m18/…/last.pt`. A `print("hello")` line in §4.1 (not in the
+  built notebook) is visible in the executed copy; it has no effect on results.
+- §5 printed "all predictions exist — skip" for all 6 datasets: the PEFT prediction files were written by the earlier
+  session that stopped at §7.1 (same code); the committed notebook therefore shows no timing for Part 1.
+- Rows scored per PEFT run: Celeb-DF 16,399 (518 videos), WildDeepfake 5,127 (174), PolyGlotFake 114,933 of 459,687
+  (14,367 videos, cap 8), FakeAVCeleb 172,480 of 689,893 (21,560, cap 8), OpenForensics 48,609, DF-40 7,963; no unit dropped.
+- **G1 passed:** all 15 rebuilt runs reproduce their M33a FF++ test and UADFV predictions (max |Δ frame prob| 0.0,
+  max |Δ video AUC| 0.0).
+- **G2 passed:** 2,752 crops of the 86 affected videos (43 F2F, 43 NT); re-implemented M0 crops identical to the existing
+  ones in 100%; all offsets from M35 B.1; no corrected box needed shifting inside the frame. Descriptive scale check: median
+  horizontal scale vs the original's crop 1.0275 for M0 crops, 1.0 for corrected crops (both generators).
+- **G3 passed:** max |Δ frame prob| between M0-crop scores and the M28a / M33a references 2.7e-7.
+- Descriptive only (decision in M36b): mean frame P(fake) over the 2,752 affected crops is lower on the corrected crops for
+  all 18 model × seed sets (by 0.005–0.012).
+- M36b (CPU) built 2026-12-16 to evaluate C3 and R exactly as pre-registered; dry-run end to end on a synthetic tree. Choices
+  fixed in M36b before execution (not spelled out above): one bootstrap generator (BOOT_SEED 0) drawn in the dataset order
+  DFD, UADFV, Celeb-DF, WildDeepfake, PolyGlotFake, FakeAVCeleb, OpenForensics, DF-40 (reals before fakes); for R one
+  generator drawn F2F then NT. Consistency check: M36b must reproduce the M35 D DFD/UADFV ECE of every run exactly.
